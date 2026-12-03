@@ -2,7 +2,7 @@ import baseWorker, { ChatRoom } from "./entry.js";
 
 export { ChatRoom };
 
-const SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+const SITE = "https://pcbrlab.com";
 const FAVICON_TAG = '<link rel="icon" href="/favicon.ico?v=20261118-1" type="image/x-icon" sizes="any">';
 
 function responseFromText(response, text) {
@@ -15,6 +15,19 @@ function responseFromText(response, text) {
   });
 }
 
+const LEGACY_SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+
+function normalizeSeoHead(head) {
+  const update = value => value.replaceAll(LEGACY_SITE, SITE);
+  return head
+    .replace(/<link\b[^>]*>/gi, tag =>
+      /\brel\s*=\s*["']canonical["']/i.test(tag) ? update(tag) : tag)
+    .replace(/<meta\b[^>]*>/gi, tag =>
+      /\b(?:property|name)\s*=\s*["'](?:og:[^"']+|twitter:[^"']+)["']/i.test(tag) ? update(tag) : tag)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, tag =>
+      /<script\b[^>]*\btype\s*=\s*["']application\/ld\+json["']/i.test(tag) ? update(tag) : tag);
+}
+
 async function withSiteFavicon(response) {
   if (response.status === 304) return response;
   const type = response.headers.get("content-type") || "";
@@ -23,7 +36,7 @@ async function withSiteFavicon(response) {
   const html = await response.text();
   // Replace existing browser icon declarations as well as missing ones.
   const updated = html.replace(/(<head\b[^>]*>)([\s\S]*?)(<\/head\s*>)/i, (_, open, head, close) => {
-    const cleaned = head.replace(/<link\b[^>]*>/gi, link => {
+    const cleaned = normalizeSeoHead(head).replace(/<link\b[^>]*>/gi, link => {
       const rel = link.match(/\srel\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
       const tokens = (rel?.[1] ?? rel?.[2] ?? rel?.[3] ?? "").toLowerCase().split(/\s+/);
       return tokens.includes("icon") ? "" : link;
