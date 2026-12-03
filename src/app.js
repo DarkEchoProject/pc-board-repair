@@ -2,7 +2,15 @@ import baseWorker, { ChatRoom as BaseChatRoom } from "./index.js";
 import { forwardMarketRequest, MarketStore, MARKET_ROOM } from "./market.js";
 import { backupPage } from "./backup.js";
 
-const SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+const AUTH_ORIGINS = new Set([
+  "https://pc-board-repair.alinasser00001.workers.dev",
+  "https://pcbrlab.com",
+  "https://www.pcbrlab.com",
+]);
+
+function authOrigin(url) {
+  return AUTH_ORIGINS.has(url.origin) ? url.origin : null;
+}
 const SESSION_COOKIE = "pcbr_session";
 const OAUTH_STATE_COOKIE = "pcbr_oauth_state";
 const OAUTH_NEXT_COOKIE = "pcbr_oauth_next";
@@ -192,9 +200,16 @@ async function startGoogleAuth(request, env) {
   }
 
   const url = new URL(request.url);
+  const origin = authOrigin(url);
+  if (!origin) {
+    return new Response("Unsupported login origin.", {
+      status: 400,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const next = safeNext(url.searchParams.get("next") || "/");
   const state = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(24)));
-  const redirectUri = `${SITE}/api/auth/google/callback`;
+  const redirectUri = `${origin}/api/auth/google/callback`;
   const google = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   google.searchParams.set("client_id", String(env.GOOGLE_CLIENT_ID).trim());
   google.searchParams.set("redirect_uri", redirectUri);
@@ -215,6 +230,13 @@ async function finishGoogleAuth(request, env) {
   }
 
   const url = new URL(request.url);
+  const origin = authOrigin(url);
+  if (!origin) {
+    return new Response("Unsupported login origin.", {
+      status: 400,
+      headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
+    });
+  }
   const code = url.searchParams.get("code") || "";
   const state = url.searchParams.get("state") || "";
   const expectedState = getCookie(request, OAUTH_STATE_COOKIE);
@@ -225,7 +247,7 @@ async function finishGoogleAuth(request, env) {
     });
   }
 
-  const redirectUri = `${SITE}/api/auth/google/callback`;
+  const redirectUri = `${origin}/api/auth/google/callback`;
   const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
@@ -277,7 +299,7 @@ async function finishGoogleAuth(request, env) {
   let next = "/";
   try { next = safeNext(decodeURIComponent(getCookie(request, OAUTH_NEXT_COOKIE) || "%2F")); } catch {}
 
-  const headers = new Headers({ location: `${SITE}${next}`, "cache-control": "no-store" });
+  const headers = new Headers({ location: `${origin}${next}`, "cache-control": "no-store" });
   setCookie(headers, `${SESSION_COOKIE}=${session}; Path=/; Max-Age=${SESSION_SECONDS}; HttpOnly; Secure; SameSite=Lax`);
   setCookie(headers, clearCookie(OAUTH_STATE_COOKIE));
   setCookie(headers, clearCookie(OAUTH_NEXT_COOKIE));

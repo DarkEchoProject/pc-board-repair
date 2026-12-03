@@ -2,6 +2,17 @@ name = "pc-board-repair"
 main = "src/header-entry.js"
 compatibility_date = "2026-10-02"
 
+workers_dev = true
+preview_urls = true
+
+[[routes]]
+pattern = "pcbrlab.com"
+custom_domain = true
+
+[[routes]]
+pattern = "www.pcbrlab.com"
+custom_domain = true
+
 [vars]
 GOOGLE_CLIENT_ID = "688045496018-0l0ok4kt8nv7rp2c294ktep51rt3s0bp.apps.googleusercontent.com"
 
