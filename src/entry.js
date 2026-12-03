@@ -3,7 +3,7 @@ import { boardPath, fileKey, mergeBoards, normalizeBoards } from "./board-catalo
 import { priorityBoardPages, priorityCompanyPages } from "./seo-priority.js";
 import { companies } from "../.wrangler/pcbr-company-index.js";
 
-const SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+const SITE = "https://pcbrlab.com";
 const RELEASE_PREFIX = "/DarkEchoProject/pc-board-repair/releases/download/";
 const LEGACY_BOARDVIEW_COMPANIES = { asrock: "ASRock", dell: "Dell", hp: "HP", msi: "MSI" };
 let mergedBoardsCache = null;
