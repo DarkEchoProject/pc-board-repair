@@ -5,7 +5,7 @@ import { SiteStats, statsIdentity, verifiedBiosKey } from "./site-stats.js";
 import { backupPage } from "./backup.js";
 
 const GA_ID = "G-G13T8YNG71";
-const SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+const SITE = "https://pcbrlab.com";
 let boardsCache = null;
 
 async function recordStats(request,env,kind,key="") {
@@ -345,7 +345,7 @@ export default {
           const task=recordStats(request,env,"boards",downloadMatch[1].toLowerCase()).catch(()=>{});
           if(ctx?.waitUntil)ctx.waitUntil(task);else await task;
         }
-        return Response.redirect(`${SITE}/downloads/${encodeURIComponent(board.file)}`, 302);
+        return Response.redirect(`${url.origin}/downloads/${encodeURIComponent(board.file)}`, 302);
       } catch {
         return new Response("Temporary error", { status: 503 });
       }

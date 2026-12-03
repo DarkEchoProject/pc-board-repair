@@ -142,7 +142,7 @@ function loginRedirect(url) {
   return Response.redirect(`${url.origin}/login?next=${encodeURIComponent(next)}`, 302);
 }
 
-const MARKET_SHARE_SITE = "https://pc-board-repair.alinasser00001.workers.dev";
+const MARKET_SHARE_SITE = "https://pcbrlab.com";
 
 const marketOgEscape = value => String(value ?? "").replace(
   /[&<>"']/g,

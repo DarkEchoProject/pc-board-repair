@@ -7,4 +7,4 @@ Disallow: /api/
 Disallow: /download/
 Disallow: /downloads/
 
-Sitemap: https://pc-board-repair.alinasser00001.workers.dev/sitemap.xml
+Sitemap: https://pcbrlab.com/sitemap.xml
