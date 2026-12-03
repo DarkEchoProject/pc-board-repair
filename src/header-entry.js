@@ -1,5 +1,6 @@
 import baseWorker, { ChatRoom } from "./seo-entry.js";
 import { serveLatestYouTubeVideos } from "./youtube-latest.js";
+import { primaryPageRedirect } from "./domain-redirect.mjs";
 
 export { ChatRoom };
 
@@ -270,6 +271,8 @@ async function withMarketPreview(response, url, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const destination = primaryPageRedirect(url, request.method);
+    if (destination) return Response.redirect(destination, 301);
 
     if (url.pathname === "/api/youtube/latest") {
       return serveLatestYouTubeVideos(request, ctx);
