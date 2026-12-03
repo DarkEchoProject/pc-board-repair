@@ -13,7 +13,7 @@ const boardsLargeJson = path.join(publicDir, 'data', 'boards-large.json');
 const biosJson = path.join(publicDir, 'data', 'bios.json');
 const sitemapOutput = path.join(publicDir, 'sitemap.xml');
 const directoryOutput = path.join(publicDir, 'boardview', 'directory.html');
-const site = 'https://pc-board-repair.alinasser00001.workers.dev';
+const site = 'https://pcbrlab.com';
 
 function readJsonArray(filePath) {
   if (!fs.existsSync(filePath)) return [];
