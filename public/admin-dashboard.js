@@ -5,12 +5,12 @@
   let active="overview",epoch=0,wasVisible=false;
   const cat={bios:{page:1,items:null},boards:{page:1,items:null}};
   const paging={users:1,issues:1},PAGE=30;
-  function alive(e){return e===epoch&&!!token&&!dashboard.classList.contains("hidden");}
+  function alive(e){return e===epoch&&!!adminSession&&!dashboard.classList.contains("hidden");}
   function button(label,fn,cls="softBtn"){const b=document.createElement("button");b.className=cls;b.type="button";b.textContent=label;b.onclick=fn;return b;}
   function line(title,sub,action){const row=document.createElement("div");row.className="dataRow";const d=document.createElement("div"),b=document.createElement("b"),s=document.createElement("small");b.textContent=title;s.textContent=sub||"";d.append(b,s);row.append(d);if(action)row.append(action);return row;}
   function message(root,value){const p=document.createElement("p");p.className="muted";p.textContent=value;root.replaceChildren(p);}
   async function publicJson(path){const r=await fetch(path,{cache:path.startsWith("/data/")?"default":"no-store"});if(!r.ok)throw Error("HTTP "+r.status+" — "+path);return r.json();}
-  function handle(err,id,e){if(!alive(e))return;if(err.status===401){sessionStorage.removeItem(TOKEN_KEY);token="";showLogin("انتهت صلاحية الإدارة. سجّل الدخول مجددًا.");return;}text(id,err.message);}
+  function handle(err,id,e){if(!alive(e))return;if(err.status===401){adminSession=null;showLogin("انتهت صلاحية الإدارة. سجّل الدخول مجددًا.");return;}text(id,err.message);}
   async function overview(){
     const e=epoch,jobs=[["/data/home-data.json",publicJson],["/api/stats/summary",publicJson],["/api/admin/market/overview?filter=all&page=1",api],["/api/admin/site/summary",api],["/api/admin/overview",api]];
     const result=await Promise.allSettled(jobs.map(([path,fn])=>fn(path)));if(!alive(e))return;
@@ -112,7 +112,7 @@
     }catch(err){if(signal.signal.aborted){if(alive(e))text("backupStatus","تم إلغاء التصدير. لم يُنزّل ملف.");}else handle(err,"backupStatus",e);}
     finally{$("backupRun").disabled=false;$("backupCancel").disabled=true;}
   }
-  function load(id,force=false){if(!token||dashboard.classList.contains("hidden"))return;if(id==="overview")return overview();if(id==="users"||id==="issues")return loadPaged(id);if(id==="bios"||id==="boards")return loadCatalog(id,force);if(id==="community")return loadOverview();if(id==="market")return $("marketAdminRefresh").click();if(id==="notices"||id==="settings")return loadNotice();if(id==="stats")return stats();if(id==="security")return security();if(id==="health"&&force)return health();}
+  function load(id,force=false){if(!adminSession||dashboard.classList.contains("hidden"))return;if(id==="overview")return overview();if(id==="users"||id==="issues")return loadPaged(id);if(id==="bios"||id==="boards")return loadCatalog(id,force);if(id==="community")return loadOverview();if(id==="market")return $("marketAdminRefresh").click();if(id==="notices"||id==="settings")return loadNotice();if(id==="stats")return stats();if(id==="security")return security();if(id==="health"&&force)return health();}
   function select(id){active=id;document.querySelectorAll("[data-view]").forEach(p=>p.classList.toggle("hidden",p.dataset.view!==id));document.querySelectorAll("[data-panel]").forEach(b=>{const yes=b.dataset.panel===id;b.classList.toggle("active",yes);if(yes){b.setAttribute("aria-current","page");text("panelTitle",b.textContent.trim());}else b.removeAttribute("aria-current");});load(id);}
   function sync(){const visible=!dashboard.classList.contains("hidden");if(visible===wasVisible)return;wasVisible=visible;epoch++;if(visible)select("overview");else{for(const id of ["usersRows","issuesRows","securityRows","auditRows","statsTop","statsPeriods","healthRows"])$(id).replaceChildren();$("noticeForm").reset();paging.users=paging.issues=1;auditPage=1;auditSequence++;}}
   new MutationObserver(sync).observe(dashboard,{attributes:true,attributeFilter:["class"]});
