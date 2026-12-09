@@ -42,3 +42,7 @@ invocation_logs = true
 [observability.issues]
 enabled = true
 
+
+[[previews.durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoom"

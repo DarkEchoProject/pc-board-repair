@@ -1,7 +1,10 @@
+param([switch]$Rebuild)
+
 $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
+. (Join-Path $root 'scripts\site-seo.ps1')
 
 $script:failed = $false
 
@@ -35,75 +38,10 @@ function Check-Absent([string]$path) {
     Pass "Legacy/dead file absent: $path"
 }
 
-function Ensure-GeneratedSeoArtifacts {
-    $builder = Join-Path $root 'BUILD-SITEMAP.ps1'
-    $sitemapPath = Join-Path $root 'public\sitemap.xml'
-    $directoryPath = Join-Path $root 'public\boardview\directory.html'
-    $homeDataPath = Join-Path $root 'public\data\home-data.json'
-    $directoryUrl = 'https://pc-board-repair.alinasser00001.workers.dev/boardview/directory'
-    $needsBuild = $false
-
-    if (-not (Test-Path -LiteralPath $directoryPath -PathType Leaf)) {
-        $needsBuild = $true
-    }
-    elseif (-not (Test-Path -LiteralPath $sitemapPath -PathType Leaf)) {
-        $needsBuild = $true
-    }
-    else {
-        try {
-            $sitemapText = Get-Content -LiteralPath $sitemapPath -Raw -Encoding UTF8
-            if (-not $sitemapText.Contains("<loc>$directoryUrl</loc>")) {
-                $needsBuild = $true
-            }
-        }
-        catch {
-            $needsBuild = $true
-        }
-    }
-    if (-not $needsBuild) {
-        if (-not (Test-Path -LiteralPath $homeDataPath -PathType Leaf)) {
-            $needsBuild = $true
-        }
-        else {
-            $homeTime = (Get-Item -LiteralPath $homeDataPath).LastWriteTimeUtc
-
-            foreach ($source in @(
-                (Join-Path $root 'public\data\boards.json'),
-                (Join-Path $root 'public\data\boards-large.json'),
-                (Join-Path $root 'public\data\bios.json'),
-                (Join-Path $root 'scripts\home-summary.mjs'),
-                (Join-Path $root 'src\board-catalog.js'),
-                (Join-Path $root 'public\board-catalog.js'),
-                (Join-Path $root 'scripts\build-sitemap.mjs')
-            )) {
-                if (
-                    (Test-Path -LiteralPath $source -PathType Leaf) -and
-                    (Get-Item -LiteralPath $source).LastWriteTimeUtc -gt $homeTime
-                ) {
-                    $needsBuild = $true
-                    break
-                }
-            }
-        }
-    }
-
-    if (-not $needsBuild) { return }
-
-    if (-not (Test-Path -LiteralPath $builder -PathType Leaf)) {
-        Write-Host '[FAIL] Missing BUILD-SITEMAP.ps1; generated SEO artifacts cannot be refreshed.' -ForegroundColor Red
-        exit 1
-    }
-
-    Write-Host 'Refreshing generated sitemap and BoardView crawl directory before pre-deploy checks...' -ForegroundColor Cyan
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $builder
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host '[FAIL] BUILD-SITEMAP.ps1 failed; pre-deploy checks cannot continue.' -ForegroundColor Red
-        exit 1
-    }
-    Write-Host ''
+if ($Rebuild) {
+    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'BUILD-SITEMAP.ps1')
+    if ($LASTEXITCODE -ne 0) { throw 'BUILD-SITEMAP.ps1 failed.' }
 }
-
-Ensure-GeneratedSeoArtifacts
 
 Write-Host "=========================================="
 Write-Host "PC Board Repair - Pre-deploy checks"
@@ -149,16 +87,16 @@ Check-File 'public\data\home-data.json' 50
 
 if (Test-Path -LiteralPath 'public\sitemap.xml' -PathType Leaf) {
     try {
-        $sitemap = Get-Content -LiteralPath 'public\sitemap.xml' -Raw -Encoding UTF8
-        $featuredUrl = 'https://pc-board-repair.alinasser00001.workers.dev/boardview/featured'
-        $directoryUrl = 'https://pc-board-repair.alinasser00001.workers.dev/boardview/directory'
-        if ($sitemap.Contains("<loc>$featuredUrl</loc>")) {
+        $urls = @(Read-CanonicalSitemap (Get-Content -LiteralPath 'public\sitemap.xml' -Raw -Encoding UTF8))
+        $featuredUrl = "$($SeoConfig.origin)/boardview/featured"
+        $directoryUrl = "$($SeoConfig.origin)/boardview/directory"
+        if ($urls -ccontains $featuredUrl) {
             Pass 'sitemap.xml includes the featured BoardView page'
         }
         else {
             Fail 'sitemap.xml is stale: featured BoardView page is missing'
         }
-        if ($sitemap.Contains("<loc>$directoryUrl</loc>")) {
+        if ($urls -ccontains $directoryUrl) {
             Pass 'sitemap.xml includes the BoardView crawl directory'
         }
         else {
@@ -253,6 +191,7 @@ $jsonFiles = @(
     'public\data\boards.json',
     'public\data\boards-large.json',
     'public\data\home-data.json',
+    'public\data\bios.json',
     'public\data\videos.json'
 )
 
@@ -263,7 +202,10 @@ foreach ($file in $jsonFiles) {
     }
     try {
         $raw = Get-Content -LiteralPath $file -Raw -Encoding UTF8
-        $null = ConvertFrom-Json -InputObject $raw
+        $data = ConvertFrom-Json -InputObject $raw
+        if ($file -eq 'public\data\bios.json' -and ($raw -notmatch '^\s*\[' -or @($data | Where-Object { $null -ne $_ }).Count -eq 0)) {
+            throw 'Expected a nonempty BIOS catalog array.'
+        }
         Pass "Valid JSON: $file"
     }
     catch {

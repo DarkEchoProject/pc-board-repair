@@ -24,7 +24,7 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo Building and validating SEO / sitemap outputs...
+echo Validating SEO / sitemap outputs...
 echo.
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0SEO-CHECK.ps1"
 if errorlevel 1 (
@@ -82,18 +82,18 @@ if errorlevel 1 (
 )
 
 echo.
-echo Notifying IndexNow about new or changed pages...
+echo Validating the local IndexNow payload...
 echo.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0SUBMIT-INDEXNOW.ps1"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0SUBMIT-INDEXNOW.ps1" -DryRun >nul
 if errorlevel 1 (
   echo.
-  echo WARNING: Site deploy succeeded, but IndexNow notification failed.
-  echo The site is still live. IndexNow can be retried on the next deploy.
+  echo WARNING: Site deploy succeeded, but local IndexNow validation failed.
+  echo The site is still live. Review the IndexNow dry-run output separately.
 )
 
 echo.
 echo DEPLOY COMPLETED SUCCESSFULLY.
-echo Open: https://pc-board-repair.alinasser00001.workers.dev
+echo Open: https://pcbrlab.com
 echo Then press Ctrl+F5 in the browser.
 echo.
 pause

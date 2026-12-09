@@ -13,7 +13,7 @@ const boardsLargeJson = path.join(publicDir, 'data', 'boards-large.json');
 const biosJson = path.join(publicDir, 'data', 'bios.json');
 const sitemapOutput = path.join(publicDir, 'sitemap.xml');
 const directoryOutput = path.join(publicDir, 'boardview', 'directory.html');
-const site = 'https://pcbrlab.com';
+const { origin: site } = JSON.parse(fs.readFileSync(new URL("./site-seo.json", import.meta.url), "utf8"));
 
 function readJsonArray(filePath) {
   if (!fs.existsSync(filePath)) return [];
@@ -200,4 +200,3 @@ console.log(`Static BoardView directory built: ${directoryItems.length} file lin
 console.log(`Homepage summary built for ${homeBoards.length} BoardView record(s)`);
 console.log(sitemapOutput);
 console.log(directoryOutput);
-
