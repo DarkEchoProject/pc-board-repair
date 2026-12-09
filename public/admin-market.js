@@ -4,13 +4,6 @@
   let page = 1, pages = 0, loading = false, imageUrls = [];
   function clearImages() { imageUrls.forEach(url => URL.revokeObjectURL(url)); imageUrls = []; }
   const status = message => { $("marketAdminStatus").textContent = message; };
-  async function api(path, options = {}) {
-    const token = sessionStorage.getItem("pcbr-admin-token") || "";
-    const response = await fetch(path, { cache: "no-store", ...options, headers: { authorization: "Bearer " + token, ...(options.body ? { "content-type": "application/json" } : {}) } });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "تعذّر تحميل السوق.");
-    return data;
-  }
   function card(item) {
     const article = document.createElement("article"); article.className = "adminCard" + (item.reports.length ? " reported" : "");
     const top = document.createElement("div"); top.className = "adminTop";
@@ -25,11 +18,14 @@
       const images = document.createElement("button"); images.type = "button"; images.className = "softBtn"; images.textContent = "عرض الصور";
       images.onclick = async () => {
         images.disabled = true;
+        const session = adminSession;
         try {
           for (const photo of item.photos) {
-            const response = await fetch("/api/admin/market/images/" + photo.id, { cache: "no-store", headers: { authorization: "Bearer " + (sessionStorage.getItem("pcbr-admin-token") || "") } });
+            const response = await fetch("/api/admin/market/images/" + photo.id, { cache: "no-store", credentials: "same-origin" });
             if (!response.ok) throw new Error("تعذّر عرض صورة الإعلان.");
-            const url = URL.createObjectURL(await response.blob()); imageUrls.push(url);
+            const blob = await response.blob();
+            if (!session || adminSession !== session) return;
+            const url = URL.createObjectURL(blob); imageUrls.push(url);
             const img = document.createElement("img"); img.src = url; img.alt = item.title; img.style.cssText = "max-width:200px;max-height:150px;object-fit:contain;border-radius:10px;margin-top:12px"; gallery.append(img);
           }
           images.remove();
@@ -54,10 +50,10 @@
   }
   async function load() {
     if (loading || $("dashboard").classList.contains("hidden")) return;
-    loading = true; const session=sessionStorage.getItem("pcbr-admin-token"); status("جاري تحميل إعلانات السوق…");
+    loading = true; const session=adminSession; status("جاري تحميل إعلانات السوق…");
     try {
       const data = await api(`/api/admin/market/overview?filter=${encodeURIComponent($("marketAdminFilter").value)}&page=${page}`);
-      if(session!==sessionStorage.getItem("pcbr-admin-token")||$("dashboard").classList.contains("hidden"))return;
+      if(!session||session!==adminSession||$("dashboard").classList.contains("hidden"))return;
       pages = data.pages;
       clearImages(); root.replaceChildren(...data.items.map(card));
       if (!data.items.length) { const empty = document.createElement("p"); empty.className = "muted"; empty.textContent = "لا توجد إعلانات ضمن هذا الاختيار."; root.append(empty); }

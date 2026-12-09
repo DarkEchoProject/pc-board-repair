@@ -758,8 +758,13 @@
   }
 
   async function logout(){
-    try{await fetch('/api/auth/logout',{method:'POST'});}catch{}
-    location.reload();
+    try {
+      const response = await fetch('/api/auth/logout', {method:'POST', headers:{'x-pcbr-csrf':'1'}});
+      if (!response.ok) throw new Error('Logout failed');
+      location.reload();
+    } catch {
+      alert('تعذر تسجيل الخروج. حاول مرة أخرى.');
+    }
   }
 
   function setupCommunity(){

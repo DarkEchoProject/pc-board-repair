@@ -105,7 +105,7 @@ function withIntegrations(response) {
     .transform(response);
 }
 
-function withSecurityHeaders(response) {
+function withSecurityHeaders(response, pathname) {
   const headers = new Headers(response.headers);
   headers.set("x-content-type-options", "nosniff");
   headers.set("referrer-policy", "strict-origin-when-cross-origin");
@@ -119,6 +119,11 @@ function withSecurityHeaders(response) {
       "content-security-policy",
       "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://*.google-analytics.com https://www.googletagmanager.com; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://cloudflareinsights.com; font-src 'self' data:; form-action 'self' https://accounts.google.com; upgrade-insecure-requests",
     );
+    if (/^\/admin(?:\/|\.html)?$/.test(pathname)) {
+      const enforced = headers.get("content-security-policy");
+      headers.set("content-security-policy-report-only",
+        enforced.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'"));
+    }
   }
 
   return new Response(response.status === 304 ? null : response.body, {
@@ -128,8 +133,8 @@ function withSecurityHeaders(response) {
   });
 }
 
-function finalize(response) {
-  return withSecurityHeaders(withIntegrations(response));
+function finalize(response, pathname) {
+  return withSecurityHeaders(withIntegrations(response), pathname);
 }
 
 function similarBoards(board, boards) {
@@ -386,7 +391,7 @@ export default {
     response = await withBoardSeo(request, response, env);
 
     const match = url.pathname.match(/^\/download\/([a-z0-9]+)\/?$/i);
-    if (!match || response.status < 300 || response.status >= 400) return finalize(response);
+    if (!match || response.status < 300 || response.status >= 400) return finalize(response, url.pathname);
 
     const location = response.headers.get("location") || "";
     let locationPath = "";

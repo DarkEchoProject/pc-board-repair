@@ -12,6 +12,9 @@ function authOrigin(url) {
   return AUTH_ORIGINS.has(url.origin) ? url.origin : null;
 }
 const SESSION_COOKIE = "pcbr_session";
+const ADMIN_COOKIE = "__Host-pcbr_admin";
+const ADMIN_SESSION_SECONDS = 15 * 60;
+const adminSessionSecret = token => "pcbr-admin-session:" + token;
 const OAUTH_STATE_COOKIE = "pcbr_oauth_state";
 const OAUTH_NEXT_COOKIE = "pcbr_oauth_next";
 const SESSION_SECONDS = 30 * 24 * 60 * 60;
@@ -28,7 +31,10 @@ async function checkAdminAccess(request,env,url,configuredToken,suppliedToken) {
   if (!suppliedToken) return json({error:"كلمة مرور الإدارة غير صحيحة."},401);
   const ip=(request.headers.get("CF-Connecting-IP")||"local").slice(0,128);
   const key=bytesToBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC",await hmacKey(configuredToken),encoder.encode(ip))));
-  return internalSite(env,url.origin,"admin-auth-check",{key,valid:suppliedToken===configuredToken});
+  const signer = await hmacKey(configuredToken);
+  const expected = await crypto.subtle.sign("HMAC", signer, encoder.encode(configuredToken));
+  const valid = await crypto.subtle.verify("HMAC", signer, expected, encoder.encode(suppliedToken));
+  return internalSite(env,url.origin,"admin-auth-check",{key,valid});
 }
 function internalSite(env, origin, action, data) {
   return env.CHAT_ROOM.getByName(SITE_ADMIN_ROOM).fetch(new Request(new URL(SITE_ADMIN_PATH+action,origin),{
@@ -47,6 +53,15 @@ function sameSite(request,url) {
   const origin=request.headers.get("origin");
   return (!origin||origin===url.origin)&&request.headers.get("sec-fetch-site")!=="cross-site";
 }
+function sameOrigin(request, url) {
+  return request.headers.get("origin") === url.origin &&
+    !["cross-site", "same-site"].includes(request.headers.get("sec-fetch-site"));
+}
+
+function browserMutation(request, url) {
+  return sameOrigin(request, url) && request.headers.get("x-pcbr-csrf") === "1";
+}
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -126,65 +141,89 @@ function sessionSigningSecret(env) {
   return String(env.SESSION_SECRET || "").trim();
 }
 
-function sessionVerificationSecrets(env) {
-  const current = String(env.SESSION_SECRET || "").trim();
-  return current ? [current] : [];
+async function signSession(payload, secret) {
+  const body = textToBase64Url(JSON.stringify(payload));
+  const signature = await crypto.subtle.sign("HMAC", await hmacKey(secret), encoder.encode(body));
+  return `${body}.${bytesToBase64Url(new Uint8Array(signature))}`;
 }
 
 async function createSession(user, env) {
   const secret = sessionSigningSecret(env);
   if (!secret) throw new Error("Session secret unavailable");
   const now = Math.floor(Date.now() / 1000);
-  const payload = {
+  return signSession({
     sub: cleanText(user.sub, 160),
     email: cleanText(user.email, 254),
     name: cleanText(user.name || user.email?.split("@")[0] || "مستخدم", 80),
+    jti: crypto.randomUUID(),
     iat: now,
     exp: now + SESSION_SECONDS,
-  };
-  const body = textToBase64Url(JSON.stringify(payload));
-  const key = await hmacKey(secret);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(body)));
-  return `${body}.${bytesToBase64Url(signature)}`;
+  }, secret);
 }
 
-async function getSessionUser(request, env) {
-  const secrets = sessionVerificationSecrets(env);
-  if (!secrets.length) return null;
-  const token = getCookie(request, SESSION_COOKIE);
+async function verifiedSession(request, name, secret) {
+  if (!secret) return null;
+  const token = getCookie(request, name);
+  if (token.length > 4096) return null;
   const parts = token.split(".");
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   try {
-    let valid = false;
-    for (const secret of secrets) {
-      const key = await hmacKey(secret);
-      valid = await crypto.subtle.verify(
-        "HMAC",
-        key,
-        base64UrlToBytes(parts[1]),
-        encoder.encode(parts[0]),
-      );
-      if (valid) break;
-    }
-    if (!valid) return null;
-    const payload = JSON.parse(base64UrlToText(parts[0]));
-    if (!payload?.sub || !payload?.email || Number(payload.exp) <= Math.floor(Date.now() / 1000)) return null;
-    return {
-      sub: cleanText(payload.sub, 160),
-      email: cleanText(payload.email, 254),
-      name: cleanText(payload.name || payload.email.split("@")[0], 80),
-    };
+    if (!await crypto.subtle.verify("HMAC", await hmacKey(secret),
+      base64UrlToBytes(parts[1]), encoder.encode(parts[0]))) return null;
+    const claims = JSON.parse(base64UrlToText(parts[0]));
+    if (!Number.isSafeInteger(claims?.exp) || claims.exp <= Math.floor(Date.now() / 1000)) return null;
+    // Hash the signed body so alternative encodings of the signature share the same revocation.
+    const digest = await crypto.subtle.digest("SHA-256", encoder.encode(name + ":" + parts[0]));
+    return { claims, key: bytesToBase64Url(new Uint8Array(digest)) };
   } catch {
     return null;
   }
+}
+
+async function sessionState(env, url, session, revoke = false) {
+  const response = await internalSite(env, url.origin, "session-state", {
+    key: session.key, expires: session.claims.exp, revoke,
+  });
+  if (!response.ok) throw new Error("Session status unavailable");
+  const { active } = await response.json();
+  if (typeof active !== "boolean" || (revoke && active)) throw new Error("Session status unavailable");
+  return active;
+}
+
+async function getSessionUser(request, env) {
+  const session = await verifiedSession(request, SESSION_COOKIE, sessionSigningSecret(env));
+  if (!session?.claims.sub || !session.claims.email) return null;
+  try {
+    if (!await sessionState(env, new URL(request.url), session)) return null;
+  } catch {
+    return null;
+  }
+  const { sub, email, name } = session.claims;
+  return { sub: cleanText(sub, 160), email: cleanText(email, 254),
+    name: cleanText(name || email.split("@")[0], 80) };
+}
+
+async function logoutSession(request, env, url, name, secret) {
+  // Older user tabs send Origin on POST without the new custom header.
+  const allowed = name === ADMIN_COOKIE ? browserMutation(request, url) : sameOrigin(request, url);
+  if (!allowed) return json({ error: "طلب غير مسموح." }, 403);
+  const session = await verifiedSession(request, name, secret);
+  try {
+    if (session) await sessionState(env, url, session, true);
+  } catch {
+    return json({ error: "تعذر إنهاء الجلسة. حاول مرة أخرى." }, 503);
+  }
+  const response = json({ ok: true });
+  response.headers.append("set-cookie", clearCookie(name, name === ADMIN_COOKIE ? "Strict" : "Lax"));
+  return response;
 }
 
 function setCookie(headers, value) {
   headers.append("set-cookie", value);
 }
 
-function clearCookie(name) {
-  return `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
+function clearCookie(name, sameSite = "Lax") {
+  return `${name}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=${sameSite}`;
 }
 
 function authConfigured(env) {
@@ -338,6 +377,8 @@ export class ChatRoom extends BaseChatRoom {
     sql.exec("CREATE INDEX IF NOT EXISTS site_admin_attempts_expiry ON site_admin_attempts(expires)");
     sql.exec("CREATE TABLE IF NOT EXISTS site_admin_audit(id INTEGER PRIMARY KEY AUTOINCREMENT,created INTEGER NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL)");
     sql.exec("CREATE INDEX IF NOT EXISTS site_admin_audit_created ON site_admin_audit(created)");
+    sql.exec("CREATE TABLE IF NOT EXISTS revoked_sessions(key TEXT PRIMARY KEY, expires INTEGER NOT NULL)");
+    sql.exec("CREATE INDEX IF NOT EXISTS revoked_sessions_expiry ON revoked_sessions(expires)");
     this.siteSchemaReady=true;
     }
     const rows=(q,...a)=>sql.exec(q,...a).toArray(),one=(q,...a)=>rows(q,...a)[0];
@@ -375,6 +416,18 @@ export class ChatRoom extends BaseChatRoom {
       sql.exec("INSERT INTO site_admin_audit(created,action,target) VALUES(?,?,?)",now,code,target);
       pruneAudit();
       return json({ok:true});
+    }
+    if(action==="session-state"){
+      if(!/^[A-Za-z0-9_-]{43}$/.test(body.key)||!Number.isSafeInteger(body.expires)||typeof body.revoke!=="boolean"){
+        return json({error:"طلب غير صالح."},400);
+      }
+      const seconds=Math.floor(now/1000);
+      if(body.revoke){
+        sql.exec("DELETE FROM revoked_sessions WHERE expires<=?",seconds);
+        if(body.expires>seconds)sql.exec("INSERT OR IGNORE INTO revoked_sessions(key,expires) VALUES(?,?)",body.key,body.expires);
+        return json({active:false});
+      }
+      return json({active:body.expires>seconds&&!one("SELECT key FROM revoked_sessions WHERE key=? AND expires>?",body.key,seconds)});
     }
     if(action==="admin-auth-check"){
       const key=String(body.key||"");
@@ -552,9 +605,7 @@ export default {
     }
 
     if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-      const headers = new Headers({ "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
-      setCookie(headers, clearCookie(SESSION_COOKIE));
-      return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+      return logoutSession(request, env, url, SESSION_COOKIE, sessionSigningSecret(env));
     }
 
     if (url.pathname.startsWith("/api/admin/")) {
@@ -562,11 +613,37 @@ export default {
       if (!configuredToken) {
         return json({ error: "لوحة الإدارة لم تُفعّل بعد. يجب إعداد ADMIN_TOKEN في Cloudflare." }, 503);
       }
+      if (url.pathname === "/api/admin/session/logout" && request.method === "POST") {
+        return logoutSession(request, env, url, ADMIN_COOKIE, adminSessionSecret(configuredToken));
+      }
+
+      const login = url.pathname === "/api/admin/session/login" && request.method === "POST";
       const suppliedToken = getAdminToken(request);
-      let access;
-      try { access=await checkAdminAccess(request,env,url,configuredToken,suppliedToken); }
-      catch { return json({error:"تعذر التحقق من حماية الإدارة. أعد المحاولة لاحقًا."},503); }
-      if (!access.ok) return access;
+      const write = !["GET", "HEAD"].includes(request.method);
+      if ((login || (write && !suppliedToken)) && !browserMutation(request, url)) {
+        return json({ error: "طلب غير مسموح." }, 403);
+      }
+
+      try {
+        if (login || suppliedToken) {
+          const access = await checkAdminAccess(request, env, url, configuredToken, suppliedToken);
+          if (!access.ok) return access;
+          if (login) {
+            const exp = Math.floor(Date.now() / 1000) + ADMIN_SESSION_SECONDS;
+            const token = await signSession({ jti: crypto.randomUUID(), origin: url.origin, exp }, adminSessionSecret(configuredToken));
+            const response = json({ ok: true });
+            response.headers.append("set-cookie", `${ADMIN_COOKIE}=${token}; Path=/; Max-Age=${ADMIN_SESSION_SECONDS}; HttpOnly; Secure; SameSite=Strict`);
+            return response;
+          }
+        } else {
+          const session = await verifiedSession(request, ADMIN_COOKIE, adminSessionSecret(configuredToken));
+          if (session?.claims.origin !== url.origin || !await sessionState(env, url, session)) {
+            return json({ error: "جلسة الإدارة غير صالحة." }, 401);
+          }
+        }
+      } catch {
+        return json({ error: "تعذر التحقق من حماية الإدارة. أعد المحاولة لاحقًا." }, 503);
+      }
 
       if(url.pathname.startsWith(SITE_ADMIN_PATH)&&!["summary","users","issues","settings","user-action","issue-action","audit","backup"].includes(url.pathname.slice(SITE_ADMIN_PATH.length)))return json({error:"غير موجود."},404);
       if(!["GET","HEAD"].includes(request.method)&&!sameSite(request,url))return json({error:"طلب غير مسموح."},403);
@@ -578,6 +655,8 @@ export default {
       const headers = new Headers(request.headers);
       headers.delete("authorization");
       headers.delete("x-admin-token");
+      headers.delete("cookie");
+      headers.delete("x-pcbr-csrf");
       headers.set("x-admin-authorized", "1");
       const room = env.CHAT_ROOM.getByName(url.pathname.startsWith("/api/admin/market/") ? MARKET_ROOM : url.pathname.startsWith(SITE_ADMIN_PATH) ? SITE_ADMIN_ROOM : "repair-main");
       let entry=null;
