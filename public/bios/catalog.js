@@ -15,6 +15,7 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
   const companiesTitle=byId('biosCompaniesTitle');
   const resultsTitle=byId('biosResultsTitle');
   const nfmt=new Intl.NumberFormat('ar-LB');
+  const { compare }=new Intl.Collator('en',{sensitivity:'base'});
   const PAGE_SIZE=24;
   let page=1;
   let records=[];
@@ -27,7 +28,6 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
   const normalize=value=>String(value??'').toLowerCase().normalize('NFKC')
     .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
     .replace(/[ًٌٍَُِّْـ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-  const compact=value=>normalize(value).replace(/\s+/g,'');
   const friendlyName=item=>String(item.file||'BIOS').replace(/\.(rar|zip|7z)$/i,'').trim();
   const fileType=item=>{const match=String(item.file||'').match(/\.(rar|zip|7z)$/i);return match?match[1].toUpperCase():'BIOS';};
   function empty(message,container=results){
@@ -49,7 +49,7 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
     return card;
   }
   function sortedCompanyItems(items){
-    return items.slice().sort((a,b)=>String(a.file).localeCompare(String(b.file),'en',{sensitivity:'base'}));
+    return items.slice().sort((a,b)=>compare(String(a.file),String(b.file)));
   }
   function buildCompanies(){
     if(!companies)return;
@@ -73,10 +73,11 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
       if(b&&(companyMode?item.brand.toLowerCase():item.brand)!==b)return false;
       if(!terms.length)return true;
       const text=`${item.brand} ${item.file} ${item.relative_path||''}`;
-      const hay=normalize(text);const packed=compact(text);
-      return terms.every(term=>hay.includes(term)||packed.includes(term.replace(/\s+/g,'')));
-    }).sort((a,b)=>String(a.brand).localeCompare(String(b.brand),'en',{sensitivity:'base'})||
-      String(a.file).localeCompare(String(b.file),'en',{sensitivity:'base'}));
+      const hay=normalize(text);
+      let packed;
+      return terms.every(term=>hay.includes(term)||(packed??=hay.replace(/\s+/g,'')).includes(term));
+    }).sort((a,b)=>compare(String(a.brand),String(b.brand))||
+      compare(String(a.file),String(b.file)));
   }
   function activeSearch(){return companyMode||Boolean(search.value.trim()||brandSelect?.value);}
   function renderPager(total){
@@ -144,7 +145,7 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
           records=await readCatalog(dataUrl);
         }
       }else records=await readCatalog(dataUrl);
-      brands=[...new Set(records.map(i=>i.brand))].sort((a,b)=>a.localeCompare(b,'en',{sensitivity:'base'}));
+      brands=[...new Set(records.map(i=>i.brand))].sort(compare);
       if(companyMode){
         const requested=new URLSearchParams(location.search).get('brand')||'';
         selectedCompany=brands.find(b=>b.toLowerCase()===requested.toLowerCase())||'';

@@ -22,9 +22,11 @@
     sections.slice(1).forEach((section, index) => {
       const key = section.id || `section-${index + 2}`;
       let space = existing.get(key);
-      if (!space) {
+      if (!space || space.hasAttribute("data-ad-placeholder")) {
         const english = document.documentElement.lang === "en";
-        space = document.createElement("aside");
+        space ??= document.createElement("aside");
+        space.removeAttribute("data-ad-placeholder");
+        space.removeAttribute("aria-hidden");
         space.className = "pcbrAdSpaces pcbrAdSpaces--between";
         space.dataset.adBefore = key;
         space.setAttribute("aria-label", english ? "Advertising spaces" : "مساحات إعلانية");
@@ -34,7 +36,7 @@
         const label = document.createElement("span");
         label.textContent = english ? "Advertise here" : "أعلن هنا";
         slot.append(label);
-        space.append(slot);
+        space.replaceChildren(slot);
       }
       if (space.nextElementSibling !== section) main.insertBefore(space, section);
       existing.delete(key);
