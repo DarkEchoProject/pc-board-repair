@@ -337,7 +337,7 @@ async function finishGoogleAuth(request, env) {
   }
 
   const googleUser = await userResponse.json();
-  if (!googleUser?.sub || !googleUser?.email || googleUser.email_verified === false) {
+  if (!googleUser?.sub || !googleUser?.email || googleUser.email_verified !== true) {
     return new Response("يجب استخدام حساب Google ببريد إلكتروني موثّق.", {
       status: 403,
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },

@@ -17,7 +17,7 @@ const origin = "https://pcbrlab.com";
 const legacy = "https://pc-board-repair.alinasser00001.workers.dev";
 const csrf = { origin, "sec-fetch-site": "same-origin", "x-pcbr-csrf": "1" };
 
-function loadWorker(stores = new Map(), sourceText = read("src/app.js")) {
+function loadWorker(stores = new Map(), sourceText = read("src/app.js"), fetchGoogle) {
   class BaseChatRoom {
     constructor(ctx) { this.ctx = ctx; }
     async fetch() { return Response.json({ ok: true }); }
@@ -25,6 +25,7 @@ function loadWorker(stores = new Map(), sourceText = read("src/app.js")) {
   const context = vm.createContext({
     URL, URLSearchParams, Request, Response, Headers, TextEncoder, TextDecoder, crypto, atob, btoa,
     BaseChatRoom, MarketStore, forwardMarketRequest, MARKET_ROOM, backupPage,
+    fetch: fetchGoogle,
     baseWorker: { fetch: async () => Response.json({ ok: true }) },
   });
   const source = sourceText.replace(/^import .*;\n/gm, "")
@@ -55,6 +56,29 @@ function loadWorker(stores = new Map(), sourceText = read("src/app.js")) {
     }), env, {});
   return { env, request, createSession, stores, interrupt: value => { unavailable = value; } };
 }
+
+test("Google sign-in issues a session only after affirmative email verification", async () => {
+  const callback = "/api/auth/google/callback?code=fixture-code&state=fixture-state";
+  for (const emailVerified of [true, false, undefined, null, "true"]) {
+    const profile = { sub: "fixture-user", email: "user@example.test", email_verified: emailVerified };
+    const { request } = loadWorker(new Map(), undefined, async url => {
+      if (url === "https://oauth2.googleapis.com/token") {
+        return Response.json({ access_token: "fixture-access-token" });
+      }
+      assert.equal(url, "https://openidconnect.googleapis.com/v1/userinfo");
+      return Response.json(profile);
+    });
+    const response = await request(callback, { cookie: "pcbr_oauth_state=fixture-state" });
+    if (emailVerified === true) {
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get("location"), origin + "/");
+      assert.ok(response.headers.getSetCookie().some(cookie => cookie.startsWith("pcbr_session=")));
+    } else {
+      assert.equal(response.status, 403);
+      assert.deepEqual(response.headers.getSetCookie(), []);
+    }
+  }
+});
 
 async function legacyCookie(user, secret, expires) {
   const body = Buffer.from(JSON.stringify({ ...user, exp: expires })).toString("base64url");
