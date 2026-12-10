@@ -128,14 +128,13 @@ function isProtectedDownload(pathname) {
   return pathname.startsWith("/download/") || pathname.startsWith("/downloads/");
 }
 
-async function isAuthenticated(request, env, ctx) {
+async function authenticateDownload(request, env, ctx) {
   const authUrl = new URL("/api/auth/me", request.url);
   const authRequest = new Request(authUrl, {
     method: "GET",
     headers: request.headers,
   });
-  const response = await baseWorker.fetch(authRequest, env, ctx);
-  return response.ok;
+  return baseWorker.fetch(authRequest, env, ctx);
 }
 
 function loginRedirect(url) {
@@ -278,12 +277,12 @@ export default {
       return serveLatestYouTubeVideos(request, ctx);
     }
 
-    if (
-      isProtectedDownload(url.pathname) &&
-      (request.method === "GET" || request.method === "HEAD") &&
-      !(await isAuthenticated(request, env, ctx))
-    ) {
-      return loginRedirect(url);
+    if (isProtectedDownload(url.pathname) && (request.method === "GET" || request.method === "HEAD")) {
+      const auth = await authenticateDownload(request, env, ctx);
+      if (auth.status === 401) return loginRedirect(url);
+      if (!auth.ok) return request.method === "HEAD"
+        ? new Response(null, { status: auth.status, headers: auth.headers })
+        : auth;
     }
 
     const response = await baseWorker.fetch(withFreshPageRequest(request, url), env, ctx);

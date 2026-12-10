@@ -1,6 +1,7 @@
 (()=>{
   let currentUser=null;
   let authLoaded=false;
+  let authUnavailable=false;
 
   if(!document.querySelector('script[data-pcbr-i18n]')){
     const i18n=document.createElement('script');
@@ -717,7 +718,8 @@
     try{
       const r=await fetch('/api/auth/me',{cache:'no-store'});
       if(r.ok){const data=await r.json();currentUser=data.user||null;}
-    }catch{}
+      else if(r.status!==401)authUnavailable=true;
+    }catch{authUnavailable=true;}
     authLoaded=true;
     renderHeader();
     setupCommunity();
@@ -731,7 +733,14 @@
     if(!header||header.querySelector('.accountBox'))return;
     const box=document.createElement('div');
     box.className='accountBox';
-    if(!currentUser){
+    if(authUnavailable){
+      const retry=document.createElement('button');
+      retry.className='accountLogout';
+      retry.type='button';
+      retry.textContent='تعذر التحقق من الجلسة · إعادة المحاولة';
+      retry.addEventListener('click',()=>location.reload());
+      box.append(retry);
+    }else if(!currentUser){
       const a=document.createElement('a');
       a.className='accountLogin';
       a.href=loginHref();
@@ -808,6 +817,12 @@
       gate.append(text,a);
       form.before(gate);
     }
+    const login=gate.querySelector('a');
+    login.hidden=authUnavailable;
+    if(authUnavailable){
+      gate.firstElementChild.textContent='التحقق من الجلسة غير متاح مؤقتًا. حدّث الصفحة للمحاولة مجددًا.';
+      return;
+    }
     gate.firstElementChild.textContent=canEditDraft
       ? 'يمكنك تحرير مسودة التشخيص الآن. سجّل الدخول عند الاستعداد للإرسال.'
       : 'المشاركة متاحة للمسجلين فقط. يمكنك قراءة الرسائل بدون حساب.';
@@ -823,6 +838,10 @@
     if(!(u.pathname.startsWith('/download/')||u.pathname.startsWith('/downloads/')))return;
     e.preventDefault();
     if(!authLoaded)await authPromise;
+    if(authUnavailable){
+      alert('تعذر التحقق من الجلسة مؤقتًا. حاول مرة أخرى بعد تحديث الصفحة.');
+      return;
+    }
     if(!currentUser){
       location.href=loginHref(u.pathname+u.search);
       return;

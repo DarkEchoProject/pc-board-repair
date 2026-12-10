@@ -2,9 +2,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { backup } from "node:sqlite";
+import { SiteStats } from "../src/site-stats.js";
+import { backupPage } from "../src/backup.js";
 import vm from "node:vm";
 import { makeStorage } from "./sqlite-helper.mjs";
-import { MarketStore, forwardMarketRequest, MARKET_ROOM } from "../src/market.js";
+import { MarketStore, forwardMarketRequest, MARKET_ROOM, MARKET_TERMS_VERSION } from "../src/market.js";
 import { primaryPageRedirect } from "../src/domain-redirect.mjs";
 
 const read = path => fs.readFileSync(new URL("../" + path, import.meta.url), "utf8").replace(/\r\n/g, "\n");
@@ -12,17 +17,17 @@ const origin = "https://pcbrlab.com";
 const legacy = "https://pc-board-repair.alinasser00001.workers.dev";
 const csrf = { origin, "sec-fetch-site": "same-origin", "x-pcbr-csrf": "1" };
 
-function loadWorker() {
+function loadWorker(stores = new Map(), sourceText = read("src/app.js")) {
   class BaseChatRoom {
     constructor(ctx) { this.ctx = ctx; }
     async fetch() { return Response.json({ ok: true }); }
   }
   const context = vm.createContext({
     URL, URLSearchParams, Request, Response, Headers, TextEncoder, TextDecoder, crypto, atob, btoa,
-    BaseChatRoom, MarketStore, forwardMarketRequest, MARKET_ROOM,
+    BaseChatRoom, MarketStore, forwardMarketRequest, MARKET_ROOM, backupPage,
     baseWorker: { fetch: async () => Response.json({ ok: true }) },
   });
-  const source = read("src/app.js").replace(/^import .*;\n/gm, "")
+  const source = sourceText.replace(/^import .*;\n/gm, "")
     .replace("export class ChatRoom", "class ChatRoom").replace("export default", "const worker =");
   vm.runInContext(source + "\nglobalThis.sut = { worker, ChatRoom, createSession };", context);
   const { worker, ChatRoom, createSession } = context.sut;
@@ -36,7 +41,8 @@ function loadWorker() {
     CHAT_ROOM: {
       getByName(name) {
         if (unavailable) throw Error("Fixture storage unavailable");
-        if (!objects.has(name)) objects.set(name, new ChatRoom(makeStorage().ctx));
+        if (!stores.has(name)) stores.set(name, makeStorage());
+        if (!objects.has(name)) objects.set(name, new ChatRoom(stores.get(name).ctx));
         return objects.get(name);
       },
     },
@@ -47,7 +53,7 @@ function loadWorker() {
         ...(body ? { "content-type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
     }), env, {});
-  return { env, request, createSession, interrupt: value => { unavailable = value; } };
+  return { env, request, createSession, stores, interrupt: value => { unavailable = value; } };
 }
 
 async function legacyCookie(user, secret, expires) {
@@ -159,4 +165,142 @@ test("stricter admin script CSP is report-only and admin scripts load in depende
   assert.doesNotMatch(admin, /<script\s*>/);
   assert.match(admin, /admin-session\.js[^>]* defer><\/script><script src="\/admin-dashboard\.js[^>]* defer><\/script><script src="\/admin-market\.js[^>]* defer>/);
   assert.doesNotMatch(read("public/admin-session.js"), /sessionStorage\.(?:getItem|setItem)/);
+});
+
+test("session store outage is retryable and leaves the authenticated cookie intact", async () => {
+  const { env, request, createSession, interrupt } = loadWorker();
+  const user = { sub:"outage-user", email:"outage@example.invalid", name:"Outage fixture" };
+  const cookie = "pcbr_session=" + await createSession(user, env);
+  interrupt(true);
+  for (const [target, method] of [
+    ["/api/auth/me", "GET"], ["/api/market/listings", "GET"], ["/api/chat/send", "POST"],
+  ]) {
+    const r = await request(target, { cookie, method });
+    assert.equal(r.status, 503);
+    assert.equal(r.headers.get("set-cookie"), null);
+    assert.equal((await r.json()).code, "session_store_unavailable");
+  }
+  assert.equal((await request("/api/auth/me")).status, 401);
+  interrupt(false);
+  assert.equal((await request("/api/auth/me", {cookie})).status, 200);
+  assert.equal((await request("/api/auth/logout", { method:"POST", headers:csrf, cookie })).status, 200);
+  assert.equal((await request("/api/auth/me", {cookie})).status, 401);
+});
+
+test("download gate preserves 503 and does not serve assets or redirect to login", async () => {
+  const app = vm.createContext({ URL, Request, Response, Headers, primaryPageRedirect,
+    baseWorker: { fetch: async request => {
+      assert.equal(new URL(request.url).pathname, "/api/auth/me");
+      return Response.json({ code:"session_store_unavailable" }, { status:503, headers:{"cache-control":"no-store"} });
+    } },
+  });
+  const source = read("src/header-entry.js").replace(/^import .*;\n/gm, "")
+    .replace(/^export \{ ChatRoom \};\n/m, "").replace("export default", "const worker =");
+  vm.runInContext(source + "\nglobalThis.worker = worker;", app);
+  for (const method of ["GET","HEAD"]) {
+    const r = await app.worker.fetch(new Request(origin + "/download/fixture", {method}), {}, {});
+    assert.equal(r.status, 503);
+    assert.equal(r.headers.get("location"), null);
+    assert.equal(r.headers.get("cache-control"), "no-store");
+    if (method === "HEAD") assert.equal(await r.text(), "");
+  }
+  assert.match(read("public/auth-ui.js"), /if\(authUnavailable\)\{\s*alert/);
+});
+
+test("synthetic OAuth callback keeps code and state out of app output and the Preview profile requests redaction", async () => {
+  const { request } = loadWorker();
+  const markers = ["synthetic-oauth-code-only", "synthetic-oauth-state-only"];
+  const response = await request("/api/auth/google/callback?code=" + markers[0] + "&state=" + markers[1]);
+  assert.equal(response.status, 400);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  const output = (await response.text()) + JSON.stringify([...response.headers]);
+  for (const marker of markers) assert.ok(!output.includes(marker));
+  const config = read("wrangler.toml");
+  const preview = config.split("[previews.observability]\n")[1]?.split(/\n\[/)[0];
+  assert.match(preview || "", /^redact_query_string = true$/m);
+});
+
+test("isolated restore reloads data stores and carries newer revocations forward before reopening", async t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(),"pcbr-recovery-fixture-"));
+  const before = loadWorker();
+  const restoredStores = new Map();
+  const files = [];
+  t.after(() => {
+    for (const store of [...before.stores.values(), ...restoredStores.values()]) store.db.close();
+    for (const file of files) fs.rmSync(file, { force:true });
+    fs.rmdirSync(root);
+  });
+  const { env, request, createSession } = before;
+  const user = { sub:"recovery-user", email:"recovery@example.invalid", name:"Recovery fixture" };
+  const revoked = "pcbr_session=" + await createSession(user,env);
+  const healthy = "pcbr_session=" + await createSession(user,env);
+  const bearer = { authorization:"Bearer " + env.ADMIN_TOKEN };
+  const adminLogin = await request("/api/admin/session/login",{method:"POST",headers:{...csrf,...bearer}});
+  assert.equal(adminLogin.status,200);
+  const revokedAdmin = adminLogin.headers.get("set-cookie").split(";")[0];
+  assert.equal((await request("/api/auth/me",{cookie:revoked})).status,200);
+  assert.equal((await request("/api/admin/site/settings", {
+    method:"POST", headers:bearer, body:{enabled:true,text:"Recovery fixture",tone:"info"},
+  })).status,200);
+  assert.equal((await request("/api/admin/market/overview",{headers:bearer})).status,200);
+  const consent = await request("/api/market/consent", { method:"POST", body:{accepted:true,version:MARKET_TERMS_VERSION} });
+  assert.equal(consent.status,200);
+  const marketCookie = healthy + "; " + consent.headers.get("set-cookie").split(";")[0];
+  const listing = await request("/api/market/listings", {method:"POST",cookie:marketCookie,body:{
+    requestId:crypto.randomUUID(),kind:"wanted",category:"ic",title:"Fixture recovery listing",
+    description:"Synthetic data for the isolated recovery exercise.",country:"لبنان",city:"طرابلس",
+    contactKind:"telegram",contact:"fixture_recovery",price:"",photos:[],
+  }});
+  assert.equal(listing.status,201);
+  const { listing: saved } = await listing.json();
+  const photo = new Uint8Array([0,1,127,255]);
+  before.stores.get(MARKET_ROOM).ctx.storage.sql.exec("INSERT INTO market_photos VALUES(?,?,?,?,?)",
+    "fixture-photo",saved.id,"image/png",photo.buffer,0);
+  before.stores.set("repair-main",makeStorage());
+  await before.stores.get("repair-main").ctx.storage.put("messages",[{id:"fixture-message"}]);
+  before.stores.set("site-stats",makeStorage());
+  const stats = new SiteStats(before.stores.get("site-stats").ctx.storage);
+  await before.stores.get("site-stats").ctx.storage.put("visitCount",7);
+  assert.equal(stats.record("visits","","a".repeat(64)).ok,true);
+  const statsBefore=await stats.summary();
+
+  const start = performance.now();
+  for (const [name, state] of before.stores) {
+    const file = path.join(root,name + ".sqlite");
+    files.push(file);
+    await backup(state.db,file);
+    restoredStores.set(name,makeStorage(file,structuredClone(state.kv)));
+  }
+
+  // Security state is captured separately after the operational snapshot.
+  assert.equal((await request("/api/auth/logout",{method:"POST",headers:csrf,cookie:revoked})).status,200);
+  assert.equal((await request("/api/admin/session/logout",{method:"POST",headers:csrf,cookie:revokedAdmin})).status,200);
+  const liveSecurity = before.stores.get("site-admin").db.prepare("SELECT key,expires FROM revoked_sessions").all();
+  assert.equal(liveSecurity.length,2);
+  const restored = loadWorker(restoredStores);
+  restored.env.PCBR_SESSION_RECOVERY_HOLD="1";
+  assert.equal((await restored.request("/api/auth/me",{cookie:revoked})).status,503);
+  assert.equal((await restored.request("/api/admin/overview",{cookie:revokedAdmin})).status,503);
+  assert.equal((await restored.request("/api/auth/google")).status,503);
+  const db = restoredStores.get("site-admin").db;
+  assert.equal(db.prepare("SELECT name FROM site_accounts WHERE id=?").get(user.sub).name,user.name);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM revoked_sessions").get().n,0);
+  restoredStores.get("site-admin").ctx.storage.transactionSync(()=>{
+    const keep = db.prepare("INSERT INTO revoked_sessions(key,expires) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET expires=MAX(expires,excluded.expires)");
+    for (const record of liveSecurity) keep.run(record.key,record.expires);
+  });
+  delete restored.env.PCBR_SESSION_RECOVERY_HOLD;
+  assert.equal((await restored.request("/api/auth/me",{cookie:revoked})).status,401);
+  assert.equal((await restored.request("/api/auth/me",{cookie:healthy})).status,200);
+  assert.equal((await restored.request("/api/admin/overview",{cookie:revokedAdmin})).status,401);
+  assert.equal((await restored.request("/api/admin/site/backup?table=revoked_sessions",{headers:bearer})).status,400);
+  assert.equal((await (await restored.request("/api/site/notice")).json()).text,"Recovery fixture");
+  const listingAfter = await restored.request("/api/market/listings/" + saved.id,{cookie:marketCookie});
+  assert.equal(listingAfter.status,200);
+  assert.equal((await listingAfter.json()).listing.title,"Fixture recovery listing");
+  const image = await (await restored.request("/api/admin/market/backup?table=photos",{headers:bearer})).json();
+  assert.deepEqual(Buffer.from(image.items[0].data_base64,"base64"),Buffer.from(photo));
+  assert.deepEqual(await restoredStores.get("repair-main").ctx.storage.get("messages"),[{id:"fixture-message"}]);
+  assert.deepEqual(await new SiteStats(restoredStores.get("site-stats").ctx.storage).summary(),statsBefore);
+  t.diagnostic("Isolated local recovery, four SQLite stores plus fixture KV and verification: "+Math.round(performance.now()-start)+" ms");
 });
