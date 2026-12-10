@@ -27,13 +27,19 @@ const jumpBtn=document.getElementById('chatJumpBtn');
 const DRAFT_KEY='pcbr-chat-draft-v2';
 const NAME_KEY='pcbr-chat-name';
 const POLL_MS=5000;
+const IDLE_POLL_MS=10000;
+const IDLE_AFTER_POLLS=3;
+const REQUEST_TIMEOUT_MS=12000;
 let allMessages=[];
 let replyTo='';
 let hashHandled=false;
 let initialized=false;
 let previousIds=new Set();
 let unseenCount=0;
-let lastRenderSignature='';
+let lastMessagesSignature='';
+let unchangedPolls=0;
+let pendingLoad=null;
+let queuedRefresh=null;
 let pollTimer=null;
 
 const diagnosisFields=document.getElementById('diagnosisDraftFields');
@@ -57,7 +63,6 @@ function dateLabel(iso){try{const d=new Date(iso),today=new Date(),yesterday=new
 function avatarLetter(name){return String(name||'?').trim().charAt(0).toUpperCase()||'?';}
 function findMessage(id){return allMessages.find(m=>m.id===id);}
 function isNearBottom(){return messagesEl.scrollHeight-messagesEl.scrollTop-messagesEl.clientHeight<120;}
-function currentSignature(messages){return messages.map(m=>`${m.id}:${m.time||''}`).join('|');}
 function filteredMessages(){const term=String(searchEl?.value||'').trim().toLowerCase(),cat=filterEl?.value||'';return allMessages.filter(m=>{if(cat&&m.category!==cat)return false;if(term&&!`${m.name||''} ${m.text||''} ${m.category||''}`.toLowerCase().includes(term))return false;return true;});}
 
 function setLive(ok){if(!liveStatus||!liveText)return;liveStatus.classList.toggle('is-error',!ok);if(ok){const t=new Date();liveText.textContent=`متصل • آخر تحديث ${new Intl.DateTimeFormat('ar-LB',{hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(t)}`;}else liveText.textContent='تعذر التحديث • سنحاول مجددًا';}
@@ -148,7 +153,7 @@ function offerDiagnosisDraft(){
 
 function setReply(id){const m=findMessage(id);if(!m)return;replyTo=m.id;if(replyName)replyName.textContent=m.name||'';if(replyPreview)replyPreview.textContent=String(m.text||'').slice(0,140);if(replyBar)replyBar.hidden=false;saveDraft();messageEl?.focus();}
 function clearReply(){replyTo='';if(replyBar)replyBar.hidden=true;if(replyName)replyName.textContent='';if(replyPreview)replyPreview.textContent='';saveDraft();}
-function restoreReplyUi(){if(!replyTo)return;const m=findMessage(replyTo);if(!m){replyTo='';saveDraft();return;}if(replyName)replyName.textContent=m.name||'';if(replyPreview)replyPreview.textContent=String(m.text||'').slice(0,140);if(replyBar)replyBar.hidden=false;}
+function restoreReplyUi(){if(!replyTo)return;const m=findMessage(replyTo);if(!m){clearReply();return;}if(replyName)replyName.textContent=m.name||'';if(replyPreview)replyPreview.textContent=String(m.text||'').slice(0,140);if(replyBar)replyBar.hidden=false;}
 
 async function copyMessageLink(id,btn){const link=`${location.origin}${location.pathname}#msg-${id}`;try{await navigator.clipboard.writeText(link);btn.textContent='✓ تم نسخ الرابط';setTimeout(()=>btn.textContent='🔗 رابط',1500);}catch{location.hash=`msg-${id}`;}}
 async function reportMessage(id,btn){if(btn.dataset.done)return;btn.disabled=true;try{const r=await fetch('/api/chat/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})});if(!r.ok)throw new Error();btn.dataset.done='1';btn.textContent='✓ تم الإبلاغ';}catch{btn.textContent='تعذر الإبلاغ';btn.disabled=false;}}
@@ -179,21 +184,85 @@ function makeMessage(m,counts,newIds){const item=document.createElement('article
 
 function renderQuickFilters(){if(!quickFilters)return;const categories=['','مناقشة عطل','طلب مخطط','BoardView','BIOS','عام'];const labels={'':'الكل','مناقشة عطل':'مناقشة عطل','طلب مخطط':'طلب مخطط','BoardView':'BoardView','BIOS':'BIOS','عام':'عام'};quickFilters.replaceChildren(...categories.map(cat=>{const b=document.createElement('button');b.type='button';b.className='chatFilterChip';if((filterEl?.value||'')===cat)b.classList.add('active');const n=cat?allMessages.filter(m=>m.category===cat).length:allMessages.length;b.append(document.createTextNode(labels[cat]));const count=document.createElement('span');count.textContent=n.toLocaleString('ar-LB');b.append(count);b.addEventListener('click',()=>{if(filterEl)filterEl.value=cat;renderQuickFilters();render({preserve:true});});return b;}));}
 
-function render({preserve=false,newIds=new Set()}={}){const list=filteredMessages();const sig=currentSignature(list);if(sig===lastRenderSignature&&!newIds.size&&preserve)return;lastRenderSignature=sig;
-  const oldTop=messagesEl.scrollTop,oldHeight=messagesEl.scrollHeight,nearBottom=isNearBottom();
+function render({preserve=false,newIds=new Set()}={}){const list=filteredMessages();
+  const oldTop=messagesEl.scrollTop,nearBottom=isNearBottom();
+  const viewportTop=preserve?messagesEl.getBoundingClientRect().top:0;
+  const displayedIds=preserve?new Set(list.map(message=>'msg-'+message.id)):null;
+  const anchor=displayedIds?Array.from(messagesEl.children).find(node=>displayedIds.has(node.id)&&node.getBoundingClientRect().bottom>viewportTop):null;
+  const anchorTop=anchor?.getBoundingClientRect().top;
   countEl&&(countEl.textContent=`${list.length.toLocaleString('ar-LB')} رسالة`);
   if(!list.length){messagesEl.innerHTML='<div class="emptyState chatEmptyHint"><strong>لا توجد رسائل مطابقة.</strong><span>جرّب تغيير البحث أو نوع المشاركة.</span></div>';return;}
   const counts=replyCounts();const nodes=[];let lastDay='';
   for(const m of list){const day=dateKey(m.time);if(day&&day!==lastDay){const d=document.createElement('div');d.className='chatDateDivider';d.textContent=dateLabel(m.time);nodes.push(d);lastDay=day;}nodes.push(makeMessage(m,counts,newIds));}
   messagesEl.replaceChildren(...nodes);
-  if(nearBottom&&!preserve){messagesEl.scrollTop=messagesEl.scrollHeight;}else if(preserve){messagesEl.scrollTop=oldTop+Math.max(0,messagesEl.scrollHeight-oldHeight);}
+  if(nearBottom&&!preserve){messagesEl.scrollTop=messagesEl.scrollHeight;}
+  else if(preserve){
+    const replacement=anchor&&document.getElementById(anchor.id);
+    messagesEl.scrollTop=replacement?messagesEl.scrollTop+replacement.getBoundingClientRect().top-anchorTop:oldTop;
+  }
   if(!hashHandled&&location.hash.startsWith('#msg-')){hashHandled=true;setTimeout(()=>{let target=null;try{target=document.querySelector(location.hash);}catch{}if(target){target.scrollIntoView({behavior:'smooth',block:'center'});target.classList.add('chatHighlight');setTimeout(()=>target.classList.remove('chatHighlight'),2500);}},100);}
 }
 
 function updateNewButton(){if(!newBtn)return;newBtn.hidden=unseenCount<=0;newBtn.textContent=unseenCount>0?`↓ ${unseenCount.toLocaleString('ar-LB')} رسالة جديدة`:'↓ رسائل جديدة';}
 function jumpToLatest(){unseenCount=0;updateNewButton();messagesEl.scrollTo({top:messagesEl.scrollHeight,behavior:'smooth'});}
 
-async function loadMessages(showError=false){if(document.hidden&&!showError)return;const wasNearBottom=isNearBottom();try{const r=await fetch('/api/chat/messages',{cache:'no-store'});if(!r.ok)throw new Error();const data=await r.json();const next=Array.isArray(data.messages)?data.messages:[];const nextIds=new Set(next.map(m=>m.id));const newIds=new Set(initialized?next.filter(m=>!previousIds.has(m.id)).map(m=>m.id):[]);allMessages=next;previousIds=nextIds;renderQuickFilters();restoreReplyUi();render({preserve:initialized&&!wasNearBottom,newIds});if(initialized&&newIds.size){if(wasNearBottom){setTimeout(()=>messagesEl.scrollTo({top:messagesEl.scrollHeight,behavior:'smooth'}),30);}else{unseenCount+=newIds.size;updateNewButton();}}else if(!initialized){messagesEl.scrollTop=messagesEl.scrollHeight;}initialized=true;setLive(true);}catch{setLive(false);if(showError||!initialized)messagesEl.innerHTML='<div class="emptyState">تعذر تحميل الرسائل. أعد المحاولة بعد قليل.</div>';}}
+function schedulePoll(){
+  clearTimeout(pollTimer);
+  if(document.hidden)return;
+  const delay=unchangedPolls>=IDLE_AFTER_POLLS?IDLE_POLL_MS:POLL_MS;
+  pollTimer=setTimeout(()=>loadMessages(),delay);
+}
+
+function loadMessages(refresh=false){
+  if(document.hidden&&!refresh)return;
+  clearTimeout(pollTimer);
+  if(refresh)unchangedPolls=0;
+  if(pendingLoad){
+    if(!refresh)return pendingLoad;
+    return queuedRefresh??=pendingLoad.then(()=>{queuedRefresh=null;return loadMessages(true);});
+  }
+  pendingLoad=fetchMessages().finally(()=>{pendingLoad=null;schedulePoll();});
+  return pendingLoad;
+}
+
+async function fetchMessages(){
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),REQUEST_TIMEOUT_MS);
+  try{
+    const response=await fetch('/api/chat/messages',{cache:'no-store',signal:controller.signal});
+    if(!response.ok)throw new Error();
+    const data=await response.json();
+    const next=Array.isArray(data.messages)?data.messages:[];
+    const signature=JSON.stringify(next);
+    if(initialized&&signature===lastMessagesSignature){
+      unchangedPolls=Math.min(IDLE_AFTER_POLLS,unchangedPolls+1);
+      setLive(true);
+      return;
+    }
+    const wasNearBottom=isNearBottom();
+    const newIds=new Set(initialized?next.filter(message=>!previousIds.has(message.id)).map(message=>message.id):[]);
+    allMessages=next;
+    previousIds=new Set(next.map(message=>message.id));
+    unchangedPolls=0;
+    renderQuickFilters();
+    restoreReplyUi();
+    render({preserve:initialized&&!wasNearBottom,newIds});
+    if(initialized&&newIds.size&&!wasNearBottom){
+      unseenCount+=newIds.size;
+      updateNewButton();
+    }else if(!initialized){
+      messagesEl.scrollTop=messagesEl.scrollHeight;
+    }
+    initialized=true;
+    lastMessagesSignature=signature;
+    setLive(true);
+  }catch{
+    setLive(false);
+    if(!initialized)messagesEl.innerHTML='<div class="emptyState">تعذر تحميل الرسائل. أعد المحاولة بعد قليل.</div>';
+  }finally{
+    clearTimeout(timeout);
+  }
+}
 
 form.addEventListener('submit',async e=>{
   e.preventDefault();
@@ -245,9 +314,8 @@ document.getElementById('refreshBtn')?.addEventListener('click',()=>loadMessages
 newBtn?.addEventListener('click',jumpToLatest);
 jumpBtn?.addEventListener('click',jumpToLatest);
 messagesEl.addEventListener('scroll',()=>{if(isNearBottom()&&unseenCount){unseenCount=0;updateNewButton();}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadMessages(false);});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearTimeout(pollTimer);else loadMessages(true);});
 window.addEventListener('beforeunload',saveDraft);
 
 loadMessages(true);
-pollTimer=setInterval(()=>loadMessages(false),POLL_MS);
 })();

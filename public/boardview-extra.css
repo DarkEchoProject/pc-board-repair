@@ -52,3 +52,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 560px) {
+  /* Reserve the row and control widths before the header scripts populate them. */
+  .boardviewHeader {
+    grid-template-columns: minmax(0, 1fr) 34px minmax(66px, max-content) minmax(100px, max-content);
+    grid-template-rows: minmax(37px, auto) auto;
+  }
+}
+/* Hide the reserved slot until the existing advertising script supplies its label. */
+.pcbrAdSpaces[data-ad-placeholder] { visibility: hidden; }
