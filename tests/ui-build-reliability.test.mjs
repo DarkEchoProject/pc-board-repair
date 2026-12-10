@@ -5,6 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { normalizeBiosCatalog } from "../public/bios/catalog-data.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const sources = [
@@ -89,4 +90,11 @@ test("administration password has a persistent label and raw templates use the l
     assert.match(template, /rel="icon" href="\/favicon\.ico(?:\?[^"]+)?"/);
     assert.doesNotMatch(template, /href="\/favicon\.svg"/);
   }
+});
+
+test("committed homepage BIOS count matches the normalized catalog", () => {
+  const read = file => JSON.parse(fs.readFileSync(path.join(root, file), "utf8").replace(/^\uFEFF/, ""));
+  const bios = normalizeBiosCatalog(read("public/data/bios.json"));
+  const summary = read("public/data/home-data.json");
+  assert.equal(summary.stats.biosCount, bios.length);
 });
