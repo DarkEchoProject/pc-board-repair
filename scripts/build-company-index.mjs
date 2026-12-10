@@ -4,17 +4,12 @@ import { normalizeBiosCatalog, groupBiosCompanies } from "../public/bios/catalog
 import { boardPath, mergeBoards, normalizeBoards } from "../src/board-catalog.js";
 import { groupBiosDownloadKeys } from "../src/site-stats.js";
 import { writeHomeSummary } from "./home-summary.mjs";
+import { readBuildCatalog, writeBuildOutput } from "./build-io.mjs";
 
 const SAMPLE_LIMIT = 8;
 const dataDir = new URL("../public/data/", import.meta.url);
 const outputDir = new URL("../.wrangler/", import.meta.url);
 const output = fileURLToPath(new URL("pcbr-company-index.js", outputDir));
-
-function readCatalog(filename, optional = false) {
-  const file = new URL(filename, dataDir);
-  if (optional && !fs.existsSync(file)) return [];
-  return JSON.parse(fs.readFileSync(file, "utf8").replace(/^\uFEFF/, ""));
-}
 
 function summarizeCompanies(records, makeExample) {
   const companies = new Map();
@@ -84,14 +79,14 @@ function writeBoardviewCompanyCards(boards) {
 }
 
 const boards = mergeBoards(
-  normalizeBoards(readCatalog("boards.json")),
-  normalizeBoards(readCatalog("boards-large.json", true)),
+  readBuildCatalog(new URL("boards.json", dataDir), normalizeBoards),
+  readBuildCatalog(new URL("boards-large.json", dataDir), normalizeBoards),
 );
 const boardview = summarizeCompanies(boards, board => ({
   label: [board.model || board.file, board.board, board.revision].filter(Boolean).join(" • "),
   href: boardPath(board),
 }));
-const biosRecords = normalizeBiosCatalog(readCatalog("bios.json"));
+const biosRecords = readBuildCatalog(new URL("bios.json", dataDir), normalizeBiosCatalog);
 // Derived assets only; the source catalog remains unchanged.
 const shardDir = new URL("../public/data/bios-companies/", import.meta.url);
 fs.mkdirSync(shardDir, { recursive: true });
@@ -101,10 +96,7 @@ for (const [assetPath, records] of groupBiosCompanies(biosRecords)) {
   const destination = fileURLToPath(new URL(filename, shardDir));
   activeShards.add(filename);
   const contents = JSON.stringify(records);
-  if (fs.existsSync(destination) && fs.readFileSync(destination, "utf8") === contents) continue;
-  const temporary = destination + "." + process.pid + ".tmp";
-  try { fs.writeFileSync(temporary, contents, "utf8"); fs.renameSync(temporary, destination); }
-  finally { fs.rmSync(temporary, { force: true }); }
+  writeBuildOutput(destination, contents);
 }
 for (const entry of fs.readdirSync(shardDir, { withFileTypes: true })) {
   if (entry.isFile() && /^[0-9a-f]+\.json$/.test(entry.name) && !activeShards.has(entry.name)) {
@@ -117,9 +109,7 @@ fs.mkdirSync(keyDir,{recursive:true});
 const keyGroups=groupBiosDownloadKeys(biosRecords);
 for(const bucket of "0123456789abcdef"){
   const file=fileURLToPath(new URL(bucket+".json",keyDir)),content=JSON.stringify(keyGroups.get(bucket)||[]);
-  if(fs.existsSync(file)&&fs.readFileSync(file,"utf8")===content)continue;
-  const temp=file+"."+process.pid+".tmp";
-  try{fs.writeFileSync(temp,content,"utf8");fs.renameSync(temp,file);}finally{fs.rmSync(temp,{force:true});}
+  writeBuildOutput(file, content);
 }
 console.log("BIOS statistics lookup built: 16 files");
 const bios = summarizeCompanies(biosRecords, item => ({
@@ -131,14 +121,7 @@ const source = `export const companies = {
   boardview: new Map(${JSON.stringify([...boardview])}),
   bios: new Map(${JSON.stringify([...bios])}),
 };\n`;
-fs.mkdirSync(outputDir, { recursive: true });
-const temporary = `${output}.${process.pid}.tmp`;
-try {
-  fs.writeFileSync(temporary, source);
-  fs.renameSync(temporary, output);
-} finally {
-  fs.rmSync(temporary, { force: true });
-}
+writeBuildOutput(output, source);
 writeBoardviewCompanyCards(boards);
 writeHomeSummary(boards, biosRecords.length);
 console.log(`Company index built: ${boardview.size} BoardView and ${bios.size} BIOS companies`);

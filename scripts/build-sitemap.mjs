@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { normalizeBiosCatalog } from '../public/bios/catalog-data.js';
 import { boardPath, mergeBoards, normalizeBoards } from '../src/board-catalog.js';
 import { writeHomeSummary } from './home-summary.mjs';
+import { readBuildCatalog, writeBuildOutput } from './build-io.mjs';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(scriptDir, '..');
@@ -14,15 +15,6 @@ const biosJson = path.join(publicDir, 'data', 'bios.json');
 const sitemapOutput = path.join(publicDir, 'sitemap.xml');
 const directoryOutput = path.join(publicDir, 'boardview', 'directory.html');
 const { origin: site } = JSON.parse(fs.readFileSync(new URL("./site-seo.json", import.meta.url), "utf8"));
-
-function readJsonArray(filePath) {
-  if (!fs.existsSync(filePath)) return [];
-  const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
-  if (!raw.trim()) return [];
-  const parsed = JSON.parse(raw);
-  const items = Array.isArray(parsed) ? parsed : [parsed];
-  return items.flatMap((item) => Array.isArray(item?.value) ? item.value : [item]).filter(Boolean);
-}
 
 function escapeXml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({
@@ -86,7 +78,7 @@ const staticPaths = [
   ...collectHtmlPaths('bios').filter(p => p !== '/bios/company.html'),
 ];
 
-const all = mergeBoards(normalizeBoards(readJsonArray(boardsJson)), normalizeBoards(readJsonArray(boardsLargeJson)));
+const all = mergeBoards(readBuildCatalog(boardsJson, normalizeBoards), readBuildCatalog(boardsLargeJson, normalizeBoards));
 const boardPaths = [];
 const directoryItems = [];
 const homeBoards = [];
@@ -113,7 +105,7 @@ for (const board of all) {
   homeBoards.push(board);
 }
 
-const biosRecords = normalizeBiosCatalog(readJsonArray(biosJson));
+const biosRecords = readBuildCatalog(biosJson, normalizeBiosCatalog);
 writeHomeSummary(homeBoards, biosRecords.length);
 
 function canonicalCompanyPaths(section, records) {
@@ -143,7 +135,7 @@ const sitemap = [
   '</urlset>',
   '',
 ].join('\n');
-fs.writeFileSync(sitemapOutput, sitemap, 'utf8');
+writeBuildOutput(sitemapOutput, sitemap);
 
 const grouped = new Map();
 for (const item of directoryItems.sort((a, b) =>
@@ -192,8 +184,7 @@ directory.push('</main>');
 directory.push('<footer><div class="footerLinks"><a href="/boardview/">BoardView</a><a href="/boardview/featured">ملفات مختارة</a><a href="/diagnostics/">التشخيص</a><a href="/contact">اتصل بنا</a><a href="/privacy">سياسة الخصوصية</a></div><div>© 2026 PC Board Repair</div></footer>');
 directory.push('</body></html>');
 directory.push('');
-fs.mkdirSync(path.dirname(directoryOutput), { recursive: true });
-fs.writeFileSync(directoryOutput, directory.join('\n'), 'utf8');
+writeBuildOutput(directoryOutput, directory.join('\n'));
 
 console.log(`Static sitemap built: ${urls.length} URL(s)`);
 console.log(`Static BoardView directory built: ${directoryItems.length} file link(s)`);
