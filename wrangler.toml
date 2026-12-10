@@ -43,6 +43,10 @@ invocation_logs = true
 enabled = true
 
 
+[previews.observability]
+enabled = true
+redact_query_string = true
+
 [[previews.durable_objects.bindings]]
 name = "CHAT_ROOM"
 class_name = "ChatRoom"

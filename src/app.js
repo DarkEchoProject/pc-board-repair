@@ -180,24 +180,34 @@ async function verifiedSession(request, name, secret) {
   }
 }
 
+class SessionStoreUnavailable extends Error {}
+
+const sessionUnavailable = () => json({
+  error: "التحقق من الجلسة غير متاح مؤقتًا. حاول مرة أخرى.",
+  code: "session_store_unavailable",
+}, 503);
+
+const recoveryHold = env => env.PCBR_SESSION_RECOVERY_HOLD === "1";
+
 async function sessionState(env, url, session, revoke = false) {
-  const response = await internalSite(env, url.origin, "session-state", {
-    key: session.key, expires: session.claims.exp, revoke,
-  });
-  if (!response.ok) throw new Error("Session status unavailable");
-  const { active } = await response.json();
-  if (typeof active !== "boolean" || (revoke && active)) throw new Error("Session status unavailable");
-  return active;
+  if (recoveryHold(env)) throw new SessionStoreUnavailable();
+  try {
+    const response = await internalSite(env, url.origin, "session-state", {
+      key: session.key, expires: session.claims.exp, revoke,
+    });
+    if (!response.ok) throw new Error("Session status unavailable");
+    const { active } = await response.json();
+    if (typeof active !== "boolean" || (revoke && active)) throw new Error("Session status unavailable");
+    return active;
+  } catch {
+    throw new SessionStoreUnavailable();
+  }
 }
 
 async function getSessionUser(request, env) {
   const session = await verifiedSession(request, SESSION_COOKIE, sessionSigningSecret(env));
   if (!session?.claims.sub || !session.claims.email) return null;
-  try {
-    if (!await sessionState(env, new URL(request.url), session)) return null;
-  } catch {
-    return null;
-  }
+  if (!await sessionState(env, new URL(request.url), session)) return null;
   const { sub, email, name } = session.claims;
   return { sub: cleanText(sub, 160), email: cleanText(email, 254),
     name: cleanText(name || email.split("@")[0], 80) };
@@ -210,8 +220,9 @@ async function logoutSession(request, env, url, name, secret) {
   const session = await verifiedSession(request, name, secret);
   try {
     if (session) await sessionState(env, url, session, true);
-  } catch {
-    return json({ error: "تعذر إنهاء الجلسة. حاول مرة أخرى." }, 503);
+  } catch (error) {
+    if (error instanceof SessionStoreUnavailable) return sessionUnavailable();
+    throw error;
   }
   const response = json({ ok: true });
   response.headers.append("set-cookie", clearCookie(name, name === ADMIN_COOKIE ? "Strict" : "Lax"));
@@ -556,9 +567,12 @@ function getAdminToken(request) {
   return (request.headers.get("x-admin-token") || "").trim();
 }
 
-export default {
+const application = {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (recoveryHold(env) && (url.pathname.startsWith("/api/admin/") || url.pathname.startsWith("/api/auth/google"))) {
+      return sessionUnavailable();
+    }
 
     if (url.pathname === "/admin" || url.pathname === "/admin/") {
       return env.ASSETS.fetch(request);
@@ -641,7 +655,8 @@ export default {
             return json({ error: "جلسة الإدارة غير صالحة." }, 401);
           }
         }
-      } catch {
+      } catch (error) {
+        if (error instanceof SessionStoreUnavailable) return sessionUnavailable();
         return json({ error: "تعذر التحقق من حماية الإدارة. أعد المحاولة لاحقًا." }, 503);
       }
 
@@ -706,5 +721,16 @@ export default {
 
     const response = await baseWorker.fetch(request, env, ctx);
     return withBrand(response, url.pathname);
+  },
+};
+
+export default {
+  async fetch(request, env, ctx) {
+    try {
+      return await application.fetch(request, env, ctx);
+    } catch (error) {
+      if (error instanceof SessionStoreUnavailable) return sessionUnavailable();
+      throw error;
+    }
   },
 };

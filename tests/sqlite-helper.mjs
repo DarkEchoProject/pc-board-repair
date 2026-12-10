@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 
-export function makeStorage() {
-  const db = new DatabaseSync(":memory:"), kv = new Map();
+export function makeStorage(path = ":memory:", kv = new Map()) {
+  const db = new DatabaseSync(path);
   const ctx = { storage: {
     sql: { exec(query, ...args) {
       const stmt = db.prepare(query), values = args.map(v => v instanceof ArrayBuffer ? new Uint8Array(v) : v);
@@ -11,5 +11,5 @@ export function makeStorage() {
     transactionSync(fn) { db.exec("BEGIN"); try { const result = fn(); db.exec("COMMIT"); return result; } catch (error) { db.exec("ROLLBACK"); throw error; } },
     get: async key => kv.get(key), put: async (key, value) => { kv.set(key, value); },
   } };
-  return { db, ctx };
+  return { db, ctx, kv };
 }
