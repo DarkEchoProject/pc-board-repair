@@ -96,7 +96,7 @@ async function hashValue(value) {
 class AnalyticsHead {
   element(element) {
     element.prepend(
-      `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');try{const k='pcbr-visit-last',n=Date.now(),p=Number(localStorage.getItem(k)||0);if(n-p>1800000){fetch('/api/stats/visit',{method:'POST',keepalive:true}).catch(()=>{});}localStorage.setItem(k,String(n));}catch(e){}</script>`,
+      `<script src="/analytics-consent.js" data-measurement-id="${GA_ID}" defer></script><script>try{const k='pcbr-visit-last',n=Date.now(),p=Number(localStorage.getItem(k)||0);if(n-p>1800000){fetch('/api/stats/visit',{method:'POST',keepalive:true}).catch(()=>{});}localStorage.setItem(k,String(n));}catch(e){}</script>`,
       { html: true },
     );
   }
