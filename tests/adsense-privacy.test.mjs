@@ -30,7 +30,7 @@ function analyticsFixture() {
   vm.runInNewContext(analytics, { window, document });
   return {
     window, requests, storageWrites, measurementId,
-    decide(next, eventStatus) {
+    decide(next, eventStatus, beforeReady) {
       state = next;
       const provider = window.googlefc;
       provider.ConsentModePurposeStatusEnum = { GRANTED: 1 };
@@ -42,6 +42,7 @@ function analyticsFixture() {
       }
       if (eventStatus) {
         observedConsent({ eventStatus }, true);
+        beforeReady?.();
         for (const callbacks of provider.callbackQueue.splice(0)) callbacks.CONSENT_MODE_DATA_READY?.();
       }
     },
@@ -73,14 +74,44 @@ test("grant loads Analytics once with the existing ID, withdrawal gates further 
   assert.equal(f.window.dataLayer[0][2].ad_storage, "denied");
   f.window.gtag("event", "before-withdrawal");
   const before = f.window.dataLayer.length;
+  const flag = "ga-disable-" + f.measurementId;
+  const consentUpdates = [];
+  const dataLayer = f.window.dataLayer;
+  dataLayer.push = function (command) {
+    if (command[0] === "consent" && command[1] === "update") {
+      consentUpdates.push([command[2].analytics_storage, f.window[flag]]);
+    }
+    return Array.prototype.push.call(this, command);
+  };
   f.decide(2, "cmpuishown");
-  f.decide(2, "useractioncomplete");
-  assert.equal(f.window["ga-disable-" + f.measurementId], true);
+  f.decide(2, "useractioncomplete", () => {
+    assert.equal(f.window[flag], true);
+    f.window.gtag("event", "while-waiting-for-consent-data");
+    assert.equal(dataLayer.length, before);
+  });
+  assert.deepEqual(consentUpdates, [["denied", true]]);
+  assert.equal(f.window[flag], true);
   f.window.gtag("event", "after-withdrawal");
-  assert.equal(f.window.dataLayer.length, before);
+  assert.equal(dataLayer.length, before + 1);
+  f.decide(2, "useractioncomplete");
+  assert.equal(dataLayer.length, before + 1);
   f.decide(1, "useractioncomplete");
-  assert.equal(f.window["ga-disable-" + f.measurementId], false);
+  assert.deepEqual(consentUpdates, [["denied", true], ["granted", true]]);
+  assert.equal(f.window[flag], false);
   assert.equal(f.requests.length, 1);
+});
+
+test("reload starts closed and follows the provider's retained decision", () => {
+  const accepted = analyticsFixture();
+  assert.equal(accepted.requests.length, 0);
+  accepted.decide(1, "tcloaded");
+  assert.equal(accepted.requests.length, 1);
+
+  const refused = analyticsFixture();
+  refused.decide(2, "tcloaded");
+  assert.equal(refused.requests.length, 0);
+  assert.equal(refused.storageWrites.length, 0);
+  assert.equal(refused.window.dataLayer, undefined);
 });
 
 test("every Arabic privacy heading and paragraph has an English translation", () => {

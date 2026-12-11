@@ -4,18 +4,31 @@
   const provider = window.googlefc ??= {};
   const callbacks = provider.callbackQueue ??= [];
   let started = false;
+  let analyticsGranted = false;
   window[disabledFlag] = true;
+
+  function queue() {
+    window.dataLayer.push(arguments);
+  }
 
   function syncConsent() {
     const granted = provider.ConsentModePurposeStatusEnum?.GRANTED;
     const status = provider.getGoogleConsentModeValues?.()?.analyticsStoragePurposeConsentStatus;
     const allowed = granted !== undefined && status === granted;
-    window[disabledFlag] = !allowed;
-    if (!allowed || started) return;
+    if (!allowed) window[disabledFlag] = true;
+    if (started) {
+      if (analyticsGranted !== allowed) {
+        queue("consent", "update", { analytics_storage: allowed ? "granted" : "denied" });
+        analyticsGranted = allowed;
+      }
+      window[disabledFlag] = !allowed;
+      return;
+    }
+    if (!allowed) return;
 
     started = true;
-    const dataLayer = window.dataLayer ??= [];
-    function queue() { dataLayer.push(arguments); }
+    analyticsGranted = true;
+    window.dataLayer ??= [];
     window.gtag = function () {
       if (!window[disabledFlag]) queue(...arguments);
     };
@@ -27,6 +40,7 @@
     });
     queue("js", new Date());
     queue("config", measurementId, { allow_google_signals: false, allow_ad_personalization_signals: false });
+    window[disabledFlag] = false;
 
     const script = document.createElement("script");
     script.async = true;
@@ -42,7 +56,9 @@
           window[disabledFlag] = true;
           return;
         }
-        if (data.eventStatus === "cmpuishown") window[disabledFlag] = true;
+        if (data.eventStatus === "cmpuishown" || data.eventStatus === "useractioncomplete") {
+          window[disabledFlag] = true;
+        }
         if (data.eventStatus === "useractioncomplete" || data.eventStatus === "tcloaded") {
           callbacks.push({ CONSENT_MODE_DATA_READY: syncConsent });
         }
