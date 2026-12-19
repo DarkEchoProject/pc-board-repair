@@ -10,6 +10,11 @@ const PUBLIC_SECTION = /^\/(?:boardview|bios|diagnostics|component-testing|marke
 const PUBLIC_ROOT_PAGE = /^\/(?:about|contact|community|privacy|terms|disclaimer|copyright|search)(?:\/|\.html)?$/i;
 
 export function primaryPageRedirect(url, method) {
+  if (url.protocol === "http:" && (url.hostname === "pcbrlab.com" || ALIASES.has(url.hostname))) {
+    const secure = new URL(url);
+    secure.protocol = "https:";
+    return primaryPageRedirect(secure, method) || secure.toString();
+  }
   if (!ALIASES.has(url.hostname) || (method !== "GET" && method !== "HEAD")) return null;
   const path = url.pathname;
   if (PRIVATE.test(path)) return null;

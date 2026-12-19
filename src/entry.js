@@ -1,7 +1,8 @@
 import appWorker, { ChatRoom } from "./app.js";
-import { boardPath, fileKey, mergeBoards, normalizeBoards } from "./board-catalog.js";
+import { boardPath, mergeBoards, normalizeBoards } from "./board-catalog.js";
 import { priorityBoardPages, priorityCompanyPages } from "./seo-priority.js";
 import { companies } from "../.wrangler/pcbr-company-index.js";
+import { lookupBoardDetail, readBoardDetail } from "./board-details.js";
 
 const SITE = "https://pcbrlab.com";
 const RELEASE_PREFIX = "/DarkEchoProject/pc-board-repair/releases/download/";
@@ -84,7 +85,15 @@ function wrappedEnvironment(env) {
       return originalAssets.fetch(request);
     },
   };
-  return { ...env, ASSETS: mergedAssets };
+  let detailPromise;
+  return {
+    ...env,
+    ASSETS: mergedAssets,
+    lookupBoardDetail(key) {
+      detailPromise ??= readBoardDetail(originalAssets, key);
+      return detailPromise;
+    },
+  };
 }
 
 class IntegrationHead {
@@ -137,38 +146,6 @@ function finalize(response, pathname) {
   return withSecurityHeaders(withIntegrations(response), pathname);
 }
 
-function similarBoards(board, boards) {
-  const identity = norm(board.file);
-  const brand = norm(board.brand);
-  const model = norm(board.model);
-  const boardNo = norm(board.board);
-  const revision = norm(board.revision);
-  const platform = norm(board.platform);
-  const type = norm(board.type);
-  const hasManufacturer = Boolean(brand) && brand !== "other" && brand !== "unknown";
-  const ranked = [];
-
-  // The merged catalog contains each file once. Start with the closest hardware match.
-  for (const item of boards) {
-    if (norm(item.file) === identity) continue;
-    const sameBoard = Boolean(boardNo) && norm(item.board) === boardNo;
-    const sameModel = Boolean(model) && norm(item.model) === model;
-    const sameBrand = hasManufacturer && norm(item.brand) === brand;
-    const samePlatform = Boolean(platform) && norm(item.platform) === platform;
-    if (!sameBoard && !sameModel && !sameBrand && !samePlatform) continue;
-
-    const sameRevision = (sameBoard || sameModel) && Boolean(revision) && norm(item.revision) === revision;
-    const sameType = Boolean(type) && norm(item.type) === type;
-    const score = 80 * sameBoard + 40 * sameModel + 12 * sameRevision + 6 * sameBrand + 3 * samePlatform + Number(sameType);
-    ranked.push({ item, score });
-  }
-
-  ranked.sort((a, b) => b.score - a.score ||
-    String(a.item.model || a.item.board || a.item.file).localeCompare(String(b.item.model || b.item.board || b.item.file), "en") ||
-    a.item.file.localeCompare(b.item.file, "en"));
-  return ranked.slice(0, 6).map(({ item }) => item);
-}
-
 function renderPriorityNotes({ sectionTitle, checks, links }) {
   const steps = checks.map(check => `<li>${escapeHtml(check)}</li>`).join("");
   const related = links.map(([href, label]) =>
@@ -177,10 +154,9 @@ function renderPriorityNotes({ sectionTitle, checks, links }) {
   return `<section class="sectionBlock priorityNotes"><h2>${escapeHtml(sectionTitle)}</h2><ol>${steps}</ol><ul>${related}</ul></section>`;
 }
 
-function boardSeoBlock(board, boards) {
+function boardSeoBlock(board, similar) {
   const priority = priorityBoardPages.get(board.file);
   if (priority) return renderPriorityNotes(priority);
-  const similar = similarBoards(board, boards);
   const brand = escapeHtml(board.brand);
   const model = escapeHtml(board.model || "BoardView");
   const boardNo = escapeHtml(board.board || "");
@@ -236,10 +212,10 @@ async function withBoardSeo(request, response, env) {
   if (!match) return response;
 
   try {
-    const boards = await getMergedBoards(env);
-    const board = boards.find(item => fileKey(item.file) === match[1].toLowerCase());
+    const detail = await lookupBoardDetail(env, match[1]);
+    const board = detail?.board;
     if (!board) return response;
-    const html = boardSeoBlock(board, boards);
+    const html = boardSeoBlock(board, detail.related);
     return new HTMLRewriter()
       .on("head", new BoardDataHead(board))
       .on("article.boardDetail", new BoardSeoAfter(html))
@@ -388,7 +364,7 @@ export default {
     const wrappedEnv = wrappedEnvironment(env);
     let response = await appWorker.fetch(request, wrappedEnv, ctx);
     response = await withCustom404(request, response, env);
-    response = await withBoardSeo(request, response, env);
+    response = await withBoardSeo(request, response, wrappedEnv);
 
     const match = url.pathname.match(/^\/download\/([a-z0-9]+)\/?$/i);
     if (!match || response.status < 300 || response.status >= 400) return finalize(response, url.pathname);
@@ -398,8 +374,7 @@ export default {
     try { locationPath = new URL(location, SITE).pathname; } catch {}
     if (!locationPath.startsWith("/downloads/")) return finalize(response);
 
-    const largeBoards = await getLargeBoards(env);
-    const board = largeBoards.find(item => fileKey(item.file) === match[1].toLowerCase());
+    const board = (await lookupBoardDetail(wrappedEnv, match[1]))?.external;
     if (!board) return finalize(response);
 
     const target = safeReleaseUrl(board.download_url);
