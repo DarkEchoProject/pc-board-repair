@@ -5,6 +5,7 @@ import { boardPath, mergeBoards, normalizeBoards } from "../src/board-catalog.js
 import { groupBiosDownloadKeys } from "../src/site-stats.js";
 import { writeHomeSummary } from "./home-summary.mjs";
 import { readBuildCatalog, writeBuildOutput } from "./build-io.mjs";
+import { buildBoardDetails } from "./board-detail-build.mjs";
 
 const SAMPLE_LIMIT = 8;
 const dataDir = new URL("../public/data/", import.meta.url);
@@ -78,15 +79,19 @@ function writeBoardviewCompanyCards(boards) {
   }
 }
 
-const boards = mergeBoards(
-  readBuildCatalog(new URL("boards.json", dataDir), normalizeBoards),
-  readBuildCatalog(new URL("boards-large.json", dataDir), normalizeBoards),
-);
+const baseBoards = readBuildCatalog(new URL("boards.json", dataDir), normalizeBoards);
+const largeBoards = readBuildCatalog(new URL("boards-large.json", dataDir), normalizeBoards);
+const boards = mergeBoards(baseBoards, largeBoards);
 const boardview = summarizeCompanies(boards, board => ({
   label: [board.model || board.file, board.board, board.revision].filter(Boolean).join(" • "),
   href: boardPath(board),
 }));
 const biosRecords = readBuildCatalog(new URL("bios.json", dataDir), normalizeBiosCatalog);
+// Build small detail assets so cold Worker requests do not parse and rank the full catalog.
+for (const [bucket, records] of buildBoardDetails(boards, largeBoards).entries()) {
+  const filename = bucket.toString(16).padStart(2, "0") + ".json";
+  writeBuildOutput(new URL(`../public/data/board-details/${filename}`, import.meta.url), JSON.stringify(records));
+}
 // Derived assets only; the source catalog remains unchanged.
 const shardDir = new URL("../public/data/bios-companies/", import.meta.url);
 fs.mkdirSync(shardDir, { recursive: true });

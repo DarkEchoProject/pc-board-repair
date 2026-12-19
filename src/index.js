@@ -3,6 +3,7 @@ import { boardCard, boardPath, fileKey, textSlug, normalizeBoards } from "./boar
 import { priorityBoardPages } from "./seo-priority.js";
 import { SiteStats, statsIdentity, verifiedBiosKey } from "./site-stats.js";
 import { backupPage } from "./backup.js";
+import { lookupBoardDetail } from "./board-details.js";
 
 const GA_ID = "G-G13T8YNG71";
 const SITE = "https://pcbrlab.com";
@@ -338,8 +339,7 @@ export default {
         });
       }
       try {
-        const boards = await getBoards(env);
-        const board = boards.find(item => fileKey(item.file) === downloadMatch[1].toLowerCase());
+        const board = (await lookupBoardDetail(env, downloadMatch[1]))?.board;
         if (!board) return new Response("File not found", { status: 404 });
         if(request.method==="GET"){
           const task=recordStats(request,env,"boards",downloadMatch[1].toLowerCase()).catch(()=>{});
@@ -354,8 +354,7 @@ export default {
     const match = url.pathname.match(/^\/boardview\/item\/([a-z0-9]+)(?:\/[^/]*)?\/?$/i);
     if (match) {
       try {
-        const boards = await getBoards(env);
-        const board = boards.find(item => fileKey(item.file) === match[1].toLowerCase());
+        const board = (await lookupBoardDetail(env, match[1]))?.board;
         if (!board) {
           return new Response("Not Found", { status: 404 });
         }

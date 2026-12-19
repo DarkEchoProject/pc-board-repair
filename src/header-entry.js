@@ -271,7 +271,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const destination = primaryPageRedirect(url, request.method);
-    if (destination) return Response.redirect(destination, 301);
+    if (destination) return Response.redirect(destination, request.method === "GET" || request.method === "HEAD" ? 301 : 308);
 
     if (url.pathname === "/api/youtube/latest") {
       return serveLatestYouTubeVideos(request, ctx);

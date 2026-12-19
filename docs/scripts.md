@@ -65,3 +65,8 @@ python -B -m unittest discover -s tests -p test_catalog_integrity.py
 
 ## قرار التنظيف
 لم تُحذف أدوات الاسترجاع أو الاستيراد لأن عدم وجود استدعاء آلي لا يثبت عدم الاستخدام اليدوي. لا تُنقل أو تُحذف من جهاز العمل حتى تأكيد المالك. لا تتضمن هذه المراجعة تنفيذ أدوات تكتب بيانات أو تنشر الموقع.
+
+## BoardView detail index and HTTPS
+
+- The existing company-index build generates 256 derived BoardView detail shards in `public/data/board-details` from the two catalog sources. Rebuild them with `node scripts/build-company-index.mjs` before a local Worker preview. The catalog sources remain authoritative; do not edit the generated shards manually.
+- Verify canonical HTTPS redirects, protected routes, catalog counts, and CPU/error metrics after each release. Automatic Cloudflare deployment is the normal release path; verify its commit and active version before considering a manual deployment.
