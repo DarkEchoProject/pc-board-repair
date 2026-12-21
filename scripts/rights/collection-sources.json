@@ -1,0 +1,22 @@
+[
+  {
+    "id": "telegram-schematicslaptop",
+    "url": "https://t.me/schematicslaptop",
+    "role": "collection_channel",
+    "evidence": "site_owner_statement",
+    "original_rights_holder": null,
+    "license": null,
+    "redistribution_permission": null,
+    "scope": "Channel only; no per-record attribution or permission inferred"
+  },
+  {
+    "id": "telegram-biosarchive",
+    "url": "https://t.me/biosarchive",
+    "role": "collection_channel",
+    "evidence": "site_owner_statement",
+    "original_rights_holder": null,
+    "license": null,
+    "redistribution_permission": null,
+    "scope": "Channel only; no per-record attribution or permission inferred"
+  }
+]

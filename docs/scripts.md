@@ -70,3 +70,7 @@ python -B -m unittest discover -s tests -p test_catalog_integrity.py
 
 - The existing company-index build generates 256 derived BoardView detail shards in `public/data/board-details` from the two catalog sources. Rebuild them with `node scripts/build-company-index.mjs` before a local Worker preview. The catalog sources remain authoritative; do not edit the generated shards manually.
 - Verify canonical HTTPS redirects, protected routes, catalog counts, and CPU/error metrics after each release. Automatic Cloudflare deployment is the normal release path; verify its commit and active version before considering a manual deployment.
+
+## Content rights / حقوق المحتوى
+
+The [rights workflow](content-rights.md) uses the existing offline intake and review tools. Predeploy checks the explicitly declared publication plan. Add new content to that plan before release; an empty plan does not discover unlisted files. Keep private evidence outside Git. This check does not publish content or establish legal ownership.

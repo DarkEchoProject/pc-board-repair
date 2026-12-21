@@ -1,9 +1,9 @@
 (()=>{
   'use strict';
 
-  const TRACE_URL='https://github.com/DarkEchoProject/pc-board-repair/releases/download/boardview-tools/TRACE-Boardviewer-1.3.3.exe';
-  const FLEXBV_URL='/downloads/flexbv-free-5.3162-win64.zip';
-  const OPENBOARDVIEW_URL='/downloads/openboardview-10.0.0-win32.zip';
+  const TRACE_URL='https://github.com/trace-boardviewer/trace-boardviewer/releases/download/v1.3.3/TRACE-Boardviewer-1.3.3.exe';
+  const FLEXBV_URL='https://pldaniels.com/flexbv6/';
+  const OPENBOARDVIEW_URL='https://github.com/OpenBoardView/OpenBoardView/releases/download/10.0.0/openboardview-10.0.0-win32.zip';
   const ALLEGRO_URL='https://www.cadence.com/en_US/home/tools/pcb-design-and-analysis/allegro-downloads-start.html';
 
   const lang=()=>{
@@ -86,10 +86,10 @@
       icon:'🧭',
       title:'FlexBV',
       description:l==='en'?'Primary BoardView reader for many common repair files.':'قارئ مناسب لعدد كبير من ملفات BoardView الشائعة.',
-      meta:'FlexBV Free 5.3162 • Windows 64-bit',
+      meta:l==='en'?'Official publisher site • versions and licensing may differ':'موقع الناشر الرسمي • قد تختلف الإصدارات والتراخيص',
       url:FLEXBV_URL,
-      label:l==='en'?'Download FlexBV':'تحميل FlexBV',
-      download:true
+      label:l==='en'?'Visit FlexBV site':'زيارة موقع FlexBV',
+      download:false
     });
 
     const open=card({
@@ -100,7 +100,7 @@
       meta:'BRD (Landrex/TestLink/TopTest) • FZ • BDV • BVR • CAE • ASC',
       url:OPENBOARDVIEW_URL,
       label:l==='en'?'Download OpenBoardView':'تحميل OpenBoardView',
-      download:true
+      download:false
     });
 
     const allegro=card({
@@ -149,7 +149,8 @@
           ?'Recommended first for old BRD files, including legacy Allegro boards such as 16.x files.'
           :'الخيار الأول الموصى به لملفات BRD القديمة، ومنها خرائط Allegro القديمة مثل ملفات 16.x.',
         altName:'OpenBoardView',
-        altUrl:OPENBOARDVIEW_URL
+        altUrl:OPENBOARDVIEW_URL,
+        altExternal:true
       };
     }
 
@@ -158,10 +159,12 @@
         format,
         name:'FlexBV',
         url:FLEXBV_URL,
-        external:false,
+        external:true,
+        homepage:true,
         description:l==='en'?'Start with FlexBV for this FZ BoardView file.':'ابدأ بـ FlexBV لفتح ملف BoardView بصيغة FZ.',
         altName:'OpenBoardView',
-        altUrl:OPENBOARDVIEW_URL
+        altUrl:OPENBOARDVIEW_URL,
+        altExternal:true
       };
     }
 
@@ -170,7 +173,7 @@
         format,
         name:'OpenBoardView',
         url:OPENBOARDVIEW_URL,
-        external:false,
+        external:true,
         description:l==='en'?`OpenBoardView is the recommended first choice for ${upper} files.`:`OpenBoardView هو الخيار الأول الموصى به لملفات ${upper}.`,
         altName:'TRACE Boardviewer',
         altUrl:TRACE_URL,
@@ -185,7 +188,8 @@
       external:true,
       description:l==='en'?'If you are unsure which reader to use, start with TRACE Boardviewer and try the alternatives if needed.':'إذا لم تكن الصيغة واضحة، ابدأ بـ TRACE Boardviewer ثم جرّب البدائل عند الحاجة.',
       altName:'OpenBoardView',
-      altUrl:OPENBOARDVIEW_URL
+      altUrl:OPENBOARDVIEW_URL,
+      altExternal:true
     };
   }
 
@@ -238,7 +242,7 @@
     const primary=document.createElement('a');
     primary.className='btn';
     primary.href=tool.url;
-    primary.textContent=(l==='en'?'Download ':'تحميل ')+tool.name;
+    primary.textContent=(tool.homepage?(l==='en'?'Visit ':'زيارة '):(l==='en'?'Download ':'تحميل '))+tool.name;
     if(tool.external){primary.target='_blank';primary.rel='noopener noreferrer';}
     else primary.setAttribute('download','');
 

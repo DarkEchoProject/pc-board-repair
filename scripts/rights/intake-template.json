@@ -1,0 +1,26 @@
+{
+  "id": "new:REPLACE",
+  "kind": "image",
+  "content_sha256": "",
+  "original_source": "",
+  "rights_holder": null,
+  "license": null,
+  "license_evidence": null,
+  "verified_on": null,
+  "rights": {
+    "redistribution": null,
+    "commercial": null,
+    "derivatives": null,
+    "attribution": null
+  },
+  "proposed_use": "display",
+  "alternative": "owner-created image",
+  "legal_review": true,
+  "path": null,
+  "authorship": {
+    "creator_or_role": null,
+    "created_on": null,
+    "evidence_reference": null,
+    "owner_attestation": null
+  }
+}
