@@ -263,6 +263,25 @@ try {
     }
 
     Write-Host ""
+    Write-Host "Checking rights publication plan..."
+    try {
+        $planPath = Join-Path $root 'scripts\rights\publication-plan.json'
+        $planText = [IO.File]::ReadAllText($planPath)
+        if ($planText -match '^\s*\[\s*\]\s*$') {
+            Pass 'No content publication declared; technical checks continue'
+        }
+        else {
+            $python = Get-Command python -ErrorAction SilentlyContinue
+            if (-not $python) { Fail 'Python is required to review a declared content publication' }
+            else {
+                & $python.Source -B (Join-Path $root 'scripts\rights\check_publication.py')
+                if ($LASTEXITCODE -eq 0) { Pass 'Rights publication plan passed' }
+                else { Fail 'Rights publication plan failed' }
+            }
+        }
+    }
+    catch { Fail "Could not read the rights publication plan: $($_.Exception.Message)" }
+
     Write-Host "Checking JavaScript syntax..."
 
     $node = Get-Command node.exe -ErrorAction SilentlyContinue

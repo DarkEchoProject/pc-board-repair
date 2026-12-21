@@ -7,7 +7,7 @@ const ALIASES = new Set([
 ]);
 const PRIVATE = /^\/(?:api|download|downloads|admin|login)(?:\/|\.html|$)/i;
 const PUBLIC_SECTION = /^\/(?:boardview|bios|diagnostics|component-testing|market)(?:\/|\.html|$)/i;
-const PUBLIC_ROOT_PAGE = /^\/(?:about|contact|community|privacy|terms|disclaimer|copyright|search)(?:\/|\.html)?$/i;
+const PUBLIC_ROOT_PAGE = /^\/(?:about|contact|community|privacy|terms|disclaimer|copyright|content-sources|rights-report|search)(?:\/|\.html)?$/i;
 
 export function primaryPageRedirect(url, method) {
   if (url.protocol === "http:" && (url.hostname === "pcbrlab.com" || ALIASES.has(url.hostname))) {

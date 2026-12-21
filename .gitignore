@@ -23,3 +23,8 @@ public/data/bios-companies/
 # Generated BIOS statistics lookup
 public/data/bios-download-keys/
 public/data/board-details/
+
+# Private rights evidence must stay out of Git
+scripts/rights/private-evidence/
+__pycache__/
+*.pyc
