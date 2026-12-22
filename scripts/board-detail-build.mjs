@@ -35,7 +35,7 @@ export function similarBoards(board, boards) {
   return ranked.slice(0, 6).map(({ item }) => item);
 }
 
-export function buildBoardDetails(boards, large) {
+export function buildBoardDetails(boards, large, { references } = {}) {
   const buckets = Array.from({ length: 256 }, () => Object.create(null));
   const largeByKey = new Map();
   for (const board of large) {
@@ -48,7 +48,8 @@ export function buildBoardDetails(boards, large) {
     if (Object.hasOwn(bucket, key)) continue;
     const external = largeByKey.get(key);
     const related = priorityBoardPages.has(board.file) ? [] : similarBoards(board, boards);
-    bucket[key] = { board, related, external: external ? { download_url: external.download_url ?? null } : null };
+    const reference = references?.get(key);
+    bucket[key] = { board, related, external: external ? { download_url: external.download_url ?? null } : null, ...(reference ? { reference } : {}) };
   }
   return buckets;
 }

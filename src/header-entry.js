@@ -45,8 +45,9 @@ class TitleAdSpaces {
 }
 
 class PageAdSpaces {
-  constructor(isHomePage) {
+  constructor(isHomePage, isBoardReference = false) {
     this.isHomePage = isHomePage;
+    this.isBoardReference = isBoardReference;
   }
 
   element(element) {
@@ -55,7 +56,10 @@ class PageAdSpaces {
       ? ["home-square-1", "home-square-2"]
       : ["content-banner"];
     const className = this.isHomePage ? "pcbrAdSpaces--pair pcbrAdSpaces--home" : "";
-    element.append(adSpacesMarkup(shape, slotIds, className), { html: true });
+    const referenceSlots = this.isBoardReference
+      ? adSpacesMarkup("square", ["top-square-1", "top-square-2"], "pcbrAdSpaces--pair pcbrAdSpaces--reference")
+      : "";
+    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className), { html: true });
   }
 }
 
@@ -105,9 +109,12 @@ function withHeaderUi(response, url) {
   if (showAdSpaces) {
     const isHomePage = url.pathname === "/" || url.pathname === "/index.html";
     const titleAdSpaces = { inserted: false };
-    rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true));
-    rewriter.on("h1", new TitleAdSpaces(titleAdSpaces));
-    rewriter.on("main", new PageAdSpaces(isHomePage));
+    const isBoardReference = /^\/boardview\/item\//i.test(url.pathname);
+    if (!isBoardReference) {
+      rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true));
+      rewriter.on("h1", new TitleAdSpaces(titleAdSpaces));
+    }
+    rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference));
   }
   const transformed = rewriter.transform(response);
   if (!showAdSpaces) return transformed;

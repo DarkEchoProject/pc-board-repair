@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
-import { boardCard, boardPath, fileKey, textSlug, normalizeBoards } from "./board-catalog.js";
-import { priorityBoardPages } from "./seo-priority.js";
+import { boardCard, boardPath, fileKey, normalizeBoards } from "./board-catalog.js";
+import { renderBoardPage } from "./board-reference-page.js";
 import { SiteStats, statsIdentity, verifiedBiosKey } from "./site-stats.js";
 import { backupPage } from "./backup.js";
 import { lookupBoardDetail } from "./board-details.js";
@@ -38,14 +38,6 @@ const cleanChatMessage = (value) => String(value ?? "")
   .replace(/\n{3,}/g, "\n\n")
   .trim()
   .slice(0, 500);
-
-const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#039;",
-}[c]));
 
 const downloadPath = (board) => `/download/${fileKey(board.file)}`;
 
@@ -108,95 +100,6 @@ function withAnalytics(response) {
   const contentType = response.headers.get("content-type") || "";
   if (!contentType.includes("text/html")) return response;
   return new HTMLRewriter().on("head", new AnalyticsHead()).transform(response);
-}
-
-function boardPage(board) {
-  const priority = priorityBoardPages.get(board.file);
-  const modelLabel = String(board.model || "BoardView");
-  const revisionLabel = String(board.revision || "").trim();
-  const revisionInModel = revisionLabel && `-${textSlug(modelLabel)}-`.includes(`-${textSlug(revisionLabel)}-`);
-  const heading = priority?.title ?? `${board.brand} ${modelLabel}${revisionLabel && !revisionInModel ? ` ${revisionLabel}` : ""}`;
-  const boardNumber = String(board.board || "").trim();
-  const numberSuffix = boardNumber && boardNumber.toLowerCase() !== modelLabel.trim().toLowerCase()
-    ? ` ${boardNumber}`
-    : "";
-  const typeSuffix = board.model ? " BoardView" : "";
-  const pageTitle = priority?.title ?? `${heading}${numberSuffix}${typeSuffix}`;
-  const pageName = priority?.title ?? `${heading}${typeSuffix}`;
-  const brand = escapeHtml(board.brand);
-  const model = escapeHtml(modelLabel);
-  const boardNo = escapeHtml(board.board || "");
-  const revision = escapeHtml(board.revision || "");
-  const platform = escapeHtml(board.platform || "");
-  const type = escapeHtml(board.type || "BoardView");
-  const note = board.note && !/^Imported automatically/i.test(board.note) ? escapeHtml(board.note) : "";
-  const canonical = `${SITE}${boardPath(board)}`;
-  const downloadUrl = downloadPath(board);
-  const imageBlock = board.image
-    ? `<a class="boardImageLink" href="/images/${encodeURIComponent(board.image)}" target="_blank" rel="noopener"><img class="boardImage" src="/images/${encodeURIComponent(board.image)}" alt="لوحة ${brand} ${model}"></a>`
-    : `<div class="boardPlaceholder">🧩<span>لا توجد صورة متاحة حاليًا</span></div>`;
-  const description = priority?.description ?? `تحميل ${board.type || "BoardView"} للوحة ${board.brand} ${board.model || ""}${board.board ? ` رقم ${board.board}` : ""}${board.revision ? ` ${board.revision}` : ""} من PC Board Repair.`;
-  const details = [
-    ["الشركة", brand],
-    ["الموديل", model],
-    ["رقم البورد", boardNo],
-    ["Revision", revision],
-    ["المنصة", platform],
-    ["نوع الملف", type],
-    ["اسم الملف", escapeHtml(board.file)],
-  ].filter(([, value]) => value).map(([label, value]) => `<div class="detailRow"><span>${label}</span><strong>${value}</strong></div>`).join("");
-  const structured = JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "WebPage",
-    name: pageName,
-    url: canonical,
-    description,
-    isPartOf: { "@type": "WebSite", name: "PC Board Repair", url: `${SITE}/` },
-    breadcrumb: {
-      "@type": "BreadcrumbList",
-      itemListElement: [
-        { "@type": "ListItem", position: 1, name: "الرئيسية", item: `${SITE}/` },
-        { "@type": "ListItem", position: 2, name: "BoardView", item: `${SITE}/boardview/` },
-        { "@type": "ListItem", position: 3, name: priority?.title ?? `${board.brand} ${board.model || ""}`, item: canonical },
-      ],
-    },
-  }).replace(/</g, "\\u003c");
-
-  return `<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(pageTitle)} | PC Board Repair</title>
-<meta name="description" content="${escapeHtml(description)}">
-<meta name="robots" content="index,follow">
-<link rel="canonical" href="${canonical}">
-<meta property="og:title" content="${escapeHtml(pageName)}">
-<meta property="og:description" content="${escapeHtml(description)}">
-<meta property="og:type" content="website">
-<meta property="og:url" content="${canonical}">
-<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/boardview-extra.css">
-<script type="application/ld+json">${structured}</script>
-</head>
-<body>
-<header><a class="logo" href="/">⚙️ PC Board Repair</a><nav><a href="/">الرئيسية</a><a href="/boardview/">BoardView</a><a href="/bios/">BIOS</a><a href="/community">غرفة الصيانة</a><a href="/contact">اتصل بنا</a></nav></header>
-<main class="wrap">
-<div class="crumb"><a href="/">الرئيسية</a> ← <a href="/boardview/">BoardView</a> ← <a href="/boardview/company?brand=${encodeURIComponent(board.brand)}">${brand}</a> ← ${model}</div>
-<article class="boardDetail">
-  <div>${imageBlock}</div>
-  <div class="boardInfo">
-    <span class="brandTag">${brand}</span>
-    <h1>${escapeHtml(heading)}</h1>
-    <p class="muted">${escapeHtml(priority?.description ?? "صفحة مستقلة لملف الصيانة. تحقق من رقم البورد وRevision قبل التحميل والاستخدام.")}</p>
-    <div class="detailList">${details}</div>
-    ${note ? `<p class="fileMeta">${note}</p>` : ""}
-    <div class="boardActions"><a class="btn downloadTrack" data-brand="${brand}" data-model="${model}" href="${downloadUrl}" download>⬇️ تحميل الملف</a>${board.image ? `<a class="imageBtn" href="/images/${encodeURIComponent(board.image)}" target="_blank" rel="noopener">🖼️ فتح صورة اللوحة</a>` : ""}</div>
-  </div>
-</article>
-<div class="warn"><b>تنبيه:</b> تأكد من تطابق الشركة والموديل ورقم اللوحة وRevision قبل استخدام الملف. احتفظ بنسخة احتياطية قبل أي تعديل أو برمجة.</div>
-</main>
-<footer><div class="footerLinks"><a href="/community">غرفة الصيانة</a><a href="/about">من نحن</a><a href="/contact">اتصل بنا</a><a href="/privacy">سياسة الخصوصية</a><a href="/terms">شروط الاستخدام</a><a href="/disclaimer">إخلاء المسؤولية</a></div><div>© 2026 PC Board Repair</div></footer>
-<script>document.addEventListener('click',e=>{const a=e.target.closest('.downloadTrack');if(a&&typeof gtag==='function')gtag('event','boardview_download',{board_brand:a.dataset.brand||'',board_model:a.dataset.model||'',file_name:a.getAttribute('href')||''});});</script>
-</body></html>`;
 }
 
 export class ChatRoom extends DurableObject {
@@ -354,7 +257,8 @@ export default {
     const match = url.pathname.match(/^\/boardview\/item\/([a-z0-9]+)(?:\/[^/]*)?\/?$/i);
     if (match) {
       try {
-        const board = (await lookupBoardDetail(env, match[1]))?.board;
+        const detail = await lookupBoardDetail(env, match[1]);
+        const board = detail?.board;
         if (!board) {
           return new Response("Not Found", { status: 404 });
         }
@@ -362,7 +266,7 @@ export default {
         if (url.pathname !== canonicalPath) {
           return Response.redirect(`${SITE}${canonicalPath}`, 301);
         }
-        return withAnalytics(new Response(boardPage(board), {
+        return withAnalytics(new Response(renderBoardPage(board, detail.reference, detail.related), {
           headers: {
             "content-type": "text/html; charset=utf-8",
             "cache-control": "public, max-age=300",

@@ -182,11 +182,12 @@ function boardSeoBlock(board, similar) {
 }
 
 class BoardSeoAfter {
-  constructor(html) {
-    this.html = html;
+  constructor(board, similar) {
+    this.board = board;
+    this.similar = similar;
   }
   element(element) {
-    element.after(this.html, { html: true });
+    element.after(boardSeoBlock(this.board, this.similar), { html: true });
   }
 }
 
@@ -215,10 +216,9 @@ async function withBoardSeo(request, response, env) {
     const detail = await lookupBoardDetail(env, match[1]);
     const board = detail?.board;
     if (!board) return response;
-    const html = boardSeoBlock(board, detail.related);
     return new HTMLRewriter()
       .on("head", new BoardDataHead(board))
-      .on("article.boardDetail", new BoardSeoAfter(html))
+      .on("article.boardDetail", new BoardSeoAfter(board, detail.related))
       .transform(response);
   } catch {
     return response;
