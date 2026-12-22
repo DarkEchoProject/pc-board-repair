@@ -6,6 +6,7 @@ import { groupBiosDownloadKeys } from "../src/site-stats.js";
 import { writeHomeSummary } from "./home-summary.mjs";
 import { readBuildCatalog, writeBuildOutput } from "./build-io.mjs";
 import { buildBoardDetails } from "./board-detail-build.mjs";
+import { buildBoardReferences } from "../src/board-reference.js";
 
 const SAMPLE_LIMIT = 8;
 const dataDir = new URL("../public/data/", import.meta.url);
@@ -87,8 +88,11 @@ const boardview = summarizeCompanies(boards, board => ({
   href: boardPath(board),
 }));
 const biosRecords = readBuildCatalog(new URL("bios.json", dataDir), normalizeBiosCatalog);
+const imageFiles = new Set(fs.readdirSync(new URL("../public/images/", import.meta.url), { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name));
+const approved = JSON.parse(fs.readFileSync(new URL("./board-reference-approved.json", import.meta.url), "utf8"));
+const references = buildBoardReferences(boards, biosRecords, { imageFiles, approved });
 // Build small detail assets so cold Worker requests do not parse and rank the full catalog.
-for (const [bucket, records] of buildBoardDetails(boards, largeBoards).entries()) {
+for (const [bucket, records] of buildBoardDetails(boards, largeBoards, { references }).entries()) {
   const filename = bucket.toString(16).padStart(2, "0") + ".json";
   writeBuildOutput(new URL(`../public/data/board-details/${filename}`, import.meta.url), JSON.stringify(records));
 }

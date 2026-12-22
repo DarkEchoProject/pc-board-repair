@@ -12,6 +12,7 @@ const sources = [
   "scripts/build-io.mjs", "scripts/build-sitemap.mjs", "scripts/build-company-index.mjs",
   "scripts/home-summary.mjs", "scripts/site-seo.json", "src/board-catalog.js",
   "scripts/board-detail-build.mjs", "src/board-details.js", "src/seo-priority.js",
+  "src/board-reference.js", "scripts/board-reference-approved.json",
   "src/site-stats.js", "public/board-catalog.js", "public/bios/catalog-data.js",
   "public/boardview/index.html",
 ];
@@ -26,6 +27,7 @@ function fixture(t) {
     fs.writeFileSync(destination, contents);
   };
   for (const file of sources) put(file, fs.readFileSync(path.join(root, file)));
+  fs.mkdirSync(path.join(directory, "public/images"), { recursive: true });
   put("public/data/boards.json", JSON.stringify([{ brand: "Fixture", file: "one.fz" }]));
   put("public/data/boards-large.json", JSON.stringify([{ brand: "Fixture", file: "two.fz" }]));
   put("public/sitemap.xml", "sentinel");
