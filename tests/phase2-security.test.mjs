@@ -1,4 +1,5 @@
 
+import { safeNext, queryNext, loginHref, isLoginPage } from "../public/login-return.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -24,7 +25,7 @@ function loadWorker(stores = new Map(), sourceText = read("src/app.js"), fetchGo
   }
   const context = vm.createContext({
     URL, URLSearchParams, Request, Response, Headers, TextEncoder, TextDecoder, crypto, atob, btoa,
-    BaseChatRoom, MarketStore, forwardMarketRequest, MARKET_ROOM, backupPage,
+    safeNext, queryNext, BaseChatRoom, MarketStore, forwardMarketRequest, MARKET_ROOM, backupPage,
     fetch: fetchGoogle,
     baseWorker: { fetch: async () => Response.json({ ok: true }) },
   });
@@ -327,4 +328,85 @@ test("isolated restore reloads data stores and carries newer revocations forward
   assert.deepEqual(await restoredStores.get("repair-main").ctx.storage.get("messages"),[{id:"fixture-message"}]);
   assert.deepEqual(await new SiteStats(restoredStores.get("site-stats").ctx.storage).summary(),statsBefore);
   t.diagnostic("Isolated local recovery, four SQLite stores plus fixture KV and verification: "+Math.round(performance.now()-start)+" ms");
+});
+
+test("SEO-A: ten cycles preserve the final target and never link the login header to itself", () => {
+  const source = read("public/auth-ui.js");
+  const render = source.slice(source.indexOf("function renderHeader()"), source.indexOf("\n  }", source.indexOf("function renderHeader()")) + 4);
+  assert.match(read("public/login.html"), /noindex,\s*nofollow/i);
+  const target = "/market/?listing=12&compose=1#reply";
+  let old = target;
+  for (let i = 0; i < 10; i++) {
+    old = "/login?next=" + encodeURIComponent(old);
+    const result = new URL(loginHref(old), origin);
+    assert.equal(result.searchParams.get("next"), target);
+    assert.equal(queryNext(new URL(old, origin).searchParams), target);
+    for (const pathname of ["/login", "/login/", "/login.html", "/LOGIN", "/%6Cogin", "/login/index.html"]) {
+      const document = {
+        querySelector: () => ({ querySelector: () => null }),
+        createElement: tag => { assert.notEqual(tag, "a"); return {}; },
+      };
+      vm.runInNewContext(render + "\nrenderHeader()", {
+        standardizeHeaderNav() {}, document, location: { pathname }, isLoginPage,
+        currentUser: null, authUnavailable: false,
+      });
+    }
+  }
+});
+
+test("SEO-A: normalize before selection, reject unsafe and ambiguous return paths", () => {
+  for (const value of ["//outside.invalid", "https://outside.invalid", "/\\outside.invalid",
+    "/%2foutside.invalid", "/%255coutside.invalid", "/a/..//outside.invalid", "/api/auth/google",
+    "/%61pi/auth/google", "/login.html?next=%2F%2Foutside.invalid", "/login?next=/a&next=/b",
+    "/%0a/", "/%zz", "/login", "/login/", "/" + "a".repeat(1000)]) {
+    assert.equal(safeNext(value), "/", value);
+  }
+  assert.equal(queryNext(new URLSearchParams("next=/a&next=/b")), "/");
+  assert.equal(safeNext("/market/?next=/login&compose=1"), "/market/?compose=1");
+  assert.equal(safeNext("%2Fbios%2F%3Fq%3DA%252BB"), "/bios/?q=A%2BB");
+  for (const value of ["/downloads/a%20b.zip?key=a%2Bb", "/boardview/?q=A%26B#top",
+    "/admin/", "/community", "/market/?listing=1", "/bios/?q=%D8%A8"]) {
+    assert.equal(safeNext(value), value);
+    assert.equal(safeNext("/login.html?next=" + encodeURIComponent(value)), value);
+  }
+});
+
+test("SEO-A: real session lifecycle with synthetic Google responses and legacy cookies", async () => {
+  const { request } = loadWorker(new Map(), undefined, async url => {
+    if (url === "https://oauth2.googleapis.com/token") return Response.json({access_token:"fixture"});
+    assert.equal(url, "https://openidconnect.googleapis.com/v1/userinfo");
+    return Response.json({sub:"fixture", email:"fixture@example.test", email_verified:true});
+  });
+  for (const target of ["/market/?compose=1#reply", "/download/fixture?q=a%2Bb", "/admin/", "/community"]) {
+    const old = "/login?next=" + encodeURIComponent(target);
+    const start = await request("/api/auth/google?next=" + encodeURIComponent(old));
+    assert.equal(start.status, 302);
+    const state = new URL(start.headers.get("location")).searchParams.get("state");
+    const cookies = start.headers.getSetCookie().map(c => c.split(";")[0]);
+    assert.ok(cookies.includes("pcbr_oauth_next=" + encodeURIComponent(target)));
+    const callback = "/api/auth/google/callback?code=fixture&state=" + state;
+    const response = await request(callback, {cookie:cookies.join("; ")});
+    assert.equal(response.headers.get("location"), origin + target);
+    const cookie = response.headers.getSetCookie().find(c => c.startsWith("pcbr_session=")).split(";")[0];
+    assert.equal((await request("/api/auth/me", {cookie})).status, 200);
+    assert.equal((await request("/api/auth/logout", {method:"POST",headers:csrf,cookie})).status, 200);
+    assert.equal((await request("/api/auth/me", {cookie})).status, 401);
+  }
+  for (const [value, expected] of [["/login?next=%2Fbios%2F", "/bios/"], ["//outside.invalid", "/"]]) {
+    const cookie = "pcbr_oauth_state=test; pcbr_oauth_next=" + encodeURIComponent(value);
+    const end = await request("/api/auth/google/callback?code=fixture&state=test", {cookie});
+    assert.equal(end.headers.get("location"), origin + expected);
+  }
+});
+
+test("SEO-A: protected download redirects guests once without losing the file query", async () => {
+  const app = vm.createContext({ URL, Request, Response, Headers, primaryPageRedirect, loginHref,
+    baseWorker: {fetch: async () => new Response(null, {status:401})} });
+  const source = read("src/header-entry.js").replace(/^import .*;\n/gm, "")
+    .replace(/^export \{ ChatRoom \};\n/m, "").replace("export default", "const worker =");
+  vm.runInContext(source + "\nglobalThis.worker = worker;", app);
+  const path = "/download/fixture?file=a%2Bb&v=1";
+  const response = await app.worker.fetch(new Request(origin + path), {}, {});
+  assert.equal(response.status, 302);
+  assert.equal(response.headers.get("location"), origin + loginHref(path));
 });

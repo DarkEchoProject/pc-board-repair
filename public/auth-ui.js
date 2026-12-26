@@ -1,3 +1,5 @@
+import { isLoginPage, loginHref } from "./login-return.js";
+
 (()=>{
   let currentUser=null;
   let authLoaded=false;
@@ -29,7 +31,6 @@
   }
 
   const nextPath=()=>location.pathname+location.search+location.hash;
-  const loginHref=(next=nextPath())=>`/login?next=${encodeURIComponent(next)}`;
 
   function currentLang(){
     try{return localStorage.getItem('pcbr-language')==='en'?'en':'ar';}catch{return 'ar';}
@@ -741,9 +742,10 @@
       retry.addEventListener('click',()=>location.reload());
       box.append(retry);
     }else if(!currentUser){
+      if(isLoginPage(location.pathname))return;
       const a=document.createElement('a');
       a.className='accountLogin';
-      a.href=loginHref();
+      a.href=loginHref(nextPath());
       a.textContent='تسجيل الدخول';
       box.append(a);
     }else{
@@ -826,7 +828,7 @@
     gate.firstElementChild.textContent=canEditDraft
       ? 'يمكنك تحرير مسودة التشخيص الآن. سجّل الدخول عند الاستعداد للإرسال.'
       : 'المشاركة متاحة للمسجلين فقط. يمكنك قراءة الرسائل بدون حساب.';
-    gate.querySelector('a').href=loginHref();
+    gate.querySelector('a').href=loginHref(nextPath());
   }
 
   document.addEventListener('click',async e=>{

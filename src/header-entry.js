@@ -1,3 +1,4 @@
+import { loginHref } from "../public/login-return.js";
 import baseWorker, { ChatRoom } from "./seo-entry.js";
 import { serveLatestYouTubeVideos } from "./youtube-latest.js";
 import { primaryPageRedirect } from "./domain-redirect.mjs";
@@ -146,7 +147,7 @@ async function authenticateDownload(request, env, ctx) {
 
 function loginRedirect(url) {
   const next = `${url.pathname}${url.search}`;
-  return Response.redirect(`${url.origin}/login?next=${encodeURIComponent(next)}`, 302);
+  return Response.redirect(url.origin + loginHref(next), 302);
 }
 
 const MARKET_SHARE_SITE = "https://pcbrlab.com";
