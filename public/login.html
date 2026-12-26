@@ -22,8 +22,10 @@
   </section>
 </main>
 <footer><div class="footerLinks"><a href="/contact">اتصل بنا</a></div><div>© 2026 PC Board Repair</div></footer>
-<script>
-const p=new URLSearchParams(location.search);const n=p.get('next');if(n&&n.startsWith('/')&&!n.startsWith('//'))document.getElementById('googleLogin').href='/api/auth/google?next='+encodeURIComponent(n);
+<script type="module">
+import { queryNext } from "/login-return.js";
+const target = queryNext(new URLSearchParams(location.search));
+document.getElementById("googleLogin").href = "/api/auth/google?next=" + encodeURIComponent(target);
 </script>
 </body>
 </html>

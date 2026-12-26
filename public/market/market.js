@@ -66,7 +66,8 @@
     if (user) return true;
     if (sessionError) { toast("تعذّر التحقق من تسجيل الدخول. حدّث الصفحة وحاول مجددًا."); return false; }
     const next = new URL(location.href); if (compose) next.searchParams.set("compose", "1");
-    $("marketLoginLink").href = "/login?next=" + encodeURIComponent(next.pathname + next.search);
+    const { loginHref } = await import("/login-return.js");
+    $("marketLoginLink").href = loginHref(next.pathname + next.search);
     if (!$("marketSignIn").open) $("marketSignIn").showModal();
     return false;
   }

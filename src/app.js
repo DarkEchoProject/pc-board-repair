@@ -1,3 +1,4 @@
+import { safeNext, queryNext } from "../public/login-return.js";
 import baseWorker, { ChatRoom as BaseChatRoom } from "./index.js";
 import { forwardMarketRequest, MarketStore, MARKET_ROOM } from "./market.js";
 import { backupPage } from "./backup.js";
@@ -97,12 +98,6 @@ function getCookie(request, name) {
     if (item.slice(0, eq) === name) return item.slice(eq + 1);
   }
   return "";
-}
-
-function safeNext(value) {
-  const next = String(value || "").trim();
-  if (!next.startsWith("/") || next.startsWith("//") || next.includes("\\") || next.startsWith("/api/auth/")) return "/";
-  return next.slice(0, 1000);
 }
 
 function bytesToBase64Url(bytes) {
@@ -257,7 +252,7 @@ async function startGoogleAuth(request, env) {
       headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" },
     });
   }
-  const next = safeNext(url.searchParams.get("next") || "/");
+  const next = queryNext(url.searchParams);
   const state = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(24)));
   const redirectUri = `${origin}/api/auth/google/callback`;
   const google = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -364,7 +359,7 @@ class BrandHead {
   element(element) {
     const favicon = ""; // canonical favicon is applied by seo-entry.js
     element.prepend(
-      `${favicon}<link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/auth.css"><meta name="theme-color" content="#07111f"><script src="/auth-ui.js?v=20261119-1" defer></script><script src="/i18n-extra.js" defer></script>`,
+      `${favicon}<link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/auth.css"><meta name="theme-color" content="#07111f"><link rel="modulepreload" href="/login-return.js"><script type="module" src="/auth-ui.js?v=20261226-1"></script><script src="/i18n-extra.js" defer></script>`,
       { html: true },
     );
   }
