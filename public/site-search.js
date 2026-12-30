@@ -1,4 +1,6 @@
 import { BOARD_DATA_PATHS, boardPath, boardFileIdentity, normalizeBoards, normalizeSearchText as normalize, compactSearchText as compact } from "/board-catalog.js?v=20261119-1";
+import { archiveStem, indexSearchFields, prepareQuery, rankSearchFields } from "/search-ranking.js?v=20261230-1";
+import { normalizeBiosCatalog } from "/bios/catalog-data.js?v=20261118-2";
 (()=>{
   'use strict';
 
@@ -102,12 +104,80 @@ import { BOARD_DATA_PATHS, boardPath, boardFileIdentity, normalizeBoards, normal
     ].filter(Boolean).join(' '));
     const [titleCompact,modelCompact,boardNoCompact,fileNameCompact,textCompact]=
       [title,model,boardNo,fileName,text].map(value=>value.replace(/\s+/g,''));
-    return {...entry,_search:{
+    return {...entry,_identity:indexSearchFields([entry.model,entry.boardNo,entry.fileName,archiveStem(entry.fileName)], [entry.brand,entry.revision,entry.keywords]),_search:{
       title,model,boardNo,fileName,text,titleCompact,modelCompact,boardNoCompact,fileNameCompact,textCompact
     }};
   }
 
-  const staticIndex=staticEntries.map(indexEntry);
+  const modelReferences=[
+  {
+    "type": "bios",
+    "url": "/bios/models/hp-prodesk-400-ms-7860",
+    "titleAr": "HP ProDesk 400 — MS-7860",
+    "titleEn": "HP ProDesk 400 — MS-7860",
+    "subtitleAr": "صفحة BIOS مرجعية · H81 / H87",
+    "subtitleEn": "BIOS reference page · H81 / H87",
+    "model": "HP ProDesk 400",
+    "boardNo": "MS-7860",
+    "keywords": "HP ProDesk 400 — MS-7860 H81 / H87 BIOS بيوس"
+  },
+  {
+    "type": "bios",
+    "url": "/bios/models/hp-stream-11-da0y0hmb6f0",
+    "titleAr": "HP Stream 11 — DA0Y0HMB6F0 Rev F",
+    "titleEn": "HP Stream 11 — DA0Y0HMB6F0 Rev F",
+    "subtitleAr": "صفحة BIOS مرجعية · Rev F",
+    "subtitleEn": "BIOS reference page · Rev F",
+    "model": "HP Stream 11",
+    "boardNo": "DA0Y0HMB6F0",
+    "keywords": "HP Stream 11 — DA0Y0HMB6F0 Rev F Rev F BIOS بيوس"
+  },
+  {
+    "type": "bios",
+    "url": "/bios/models/asrock-h81m-vg4",
+    "titleAr": "ASRock H81M-VG4 — Rev 2.02 / 2.01",
+    "titleEn": "ASRock H81M-VG4 — Rev 2.02 / 2.01",
+    "subtitleAr": "صفحة BIOS مرجعية · Rev 2.02 / 2.01",
+    "subtitleEn": "BIOS reference page · Rev 2.02 / 2.01",
+    "model": "H81M-VG4",
+    "boardNo": "H81M-VG4",
+    "keywords": "ASRock H81M-VG4 — Rev 2.02 / 2.01 Rev 2.02 / 2.01 BIOS بيوس"
+  },
+  {
+    "type": "bios",
+    "url": "/bios/models/dell-optiplex-780",
+    "titleAr": "Dell OptiPlex 780 — E93839 / GA0402",
+    "titleEn": "Dell OptiPlex 780 — E93839 / GA0402",
+    "subtitleAr": "صفحة BIOS مرجعية · GA0402",
+    "subtitleEn": "BIOS reference page · GA0402",
+    "model": "Dell OptiPlex 780",
+    "boardNo": "E93839",
+    "keywords": "Dell OptiPlex 780 — E93839 / GA0402 GA0402 BIOS بيوس"
+  },
+  {
+    "type": "bios",
+    "url": "/bios/models/dell-latitude-e5450",
+    "titleAr": "Dell Latitude E5450 — LA-A901P / LA-A961P",
+    "titleEn": "Dell Latitude E5450 — LA-A901P / LA-A961P",
+    "subtitleAr": "صفحة BIOS مرجعية · LA-A961P · ZAM70",
+    "subtitleEn": "BIOS reference page · LA-A961P · ZAM70",
+    "model": "Dell Latitude E5450",
+    "boardNo": "LA-A901P",
+    "keywords": "Dell Latitude E5450 — LA-A901P / LA-A961P LA-A961P · ZAM70 BIOS بيوس"
+  },
+  {
+    "type": "bios",
+    "url": "/bios/models/dell-optiplex-7010",
+    "titleAr": "Dell OptiPlex 7010 — BIOS",
+    "titleEn": "Dell OptiPlex 7010 — BIOS",
+    "subtitleAr": "صفحة BIOS مرجعية · MT/DT",
+    "subtitleEn": "BIOS reference page · MT/DT",
+    "model": "Dell OptiPlex 7010",
+    "boardNo": "Lanikai",
+    "keywords": "Dell OptiPlex 7010 — BIOS MT/DT BIOS بيوس"
+  }
+];
+  const staticIndex=[...staticEntries,...modelReferences].map(indexEntry);
 
   function scoreEntry(entry,q,qCompact,tokens){
     const {title,model,boardNo,fileName,text,titleCompact,modelCompact,boardNoCompact,fileNameCompact,textCompact}=entry._search;
@@ -191,14 +261,13 @@ import { BOARD_DATA_PATHS, boardPath, boardFileIdentity, normalizeBoards, normal
 
   async function readBios(response){
     const rows=await readCatalog(response);
-    return rows
-      .filter(item => item && item.file && item.download_url)
+    return normalizeBiosCatalog(rows)
       .map(item => {
         const name = String(item.file);
         const brand = String(item.brand || 'Other');
         return {
           type: 'bios',
-          url: `/bios/?q=${encodeURIComponent(name)}`,
+          url: `/bios/?q=${encodeURIComponent(name)}&brand=${encodeURIComponent(brand)}`,
           titleAr: `BIOS — ${name}`,
           titleEn: `BIOS — ${name}`,
           subtitleAr: `ملف BIOS • ${brand}`,
@@ -255,8 +324,9 @@ import { BOARD_DATA_PATHS, boardPath, boardFileIdentity, normalizeBoards, normal
     const qCompact=q.replace(/\s+/g,'');
     const tokens=q.split(' ').filter(Boolean);
     const index=await getIndex(type);
+    const prepared=prepareQuery(query);
     return index
-      .map(entry=>({entry,score:scoreEntry(entry,q,qCompact,tokens)}))
+      .map(entry=>({entry,score:rankSearchFields(entry._identity,prepared)*10+scoreEntry(entry,q,qCompact,tokens)}))
       .filter(row=>row.score>0)
       .sort((a,b)=>b.score-a.score||String(a.entry.titleAr||'').localeCompare(String(b.entry.titleAr||''),'ar'))
       .slice(0,Math.max(1,limit))
