@@ -1,5 +1,5 @@
 import { boardPath, fileKey } from "./board-catalog.js";
-import { boardDisplayIdentity, safeBiosUrl, safeOriginalVideo } from "./board-reference.js";
+import { shortModel, byteCount, extension, boardDisplayIdentity, safeBiosUrl, safeOriginalVideo } from "./board-reference.js";
 import { priorityBoardPages } from "./seo-priority.js";
 
 const numberFormat = new Intl.NumberFormat("en-US");
@@ -18,13 +18,6 @@ const icons = {
 };
 const icon = name => '<svg class="bvr-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + icons[name] + '</svg>';
 const sectionTitle = (name, ar, en) => '<h2 class="bvr-section-title"><span class="bvr-icon-box">' + icon(name) + '</span>' + label(ar,en) + '</h2>';
-function shortModel(display) {
-  let model = display.model;
-  const escaped = display.brand.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
-  if (escaped) model = model.replace(new RegExp("^" + escaped + "\\s+", "i"), "");
-  return model.replace(/\s*\([^)]*\)\s*$/g, "").replace(/\s+-\s+.*$/, "")
-    .replace(/\s+\d{2}-[A-Z0-9-]+.*$/i, "").trim() || "BoardView";
-}
 function validImage(value) {
   return typeof value === "string" && /^[^/\\]+\.(?:webp|png|jpe?g|avif)$/i.test(value);
 }
@@ -50,7 +43,7 @@ function biosSection(reference) {
       label("بحث في كتالوج BIOS","Search the BIOS catalog") + ' <span aria-hidden="true">←</span></a>' : "") + '</section>';
 }
 function relatedSection(reference) {
-  const related = (reference.related || []).filter(r => /^\/boardview\/item\/[a-z0-9]+\/[a-z0-9-]+$/i.test(r.path));
+  const related = (reference.related || []).filter(r => r.path !== reference.peer?.path && /^\/boardview\/item\/[a-z0-9]+\/[a-z0-9-]+$/i.test(r.path));
   if (!related.length) return "";
   return '<section class="bvr-panel" id="related-boards">' + sectionTitle("layers","اللوحات والمراجعات المرتبطة","Related boards and revisions") +
     '<p class="bvr-muted">' + label("سجلات تحمل تسمية موديل متشابهة. تحقق من رقم اللوحة والمراجعة لكل ملف.","Records with a similar model designation. Check each board number and revision.") +
@@ -58,8 +51,37 @@ function relatedSection(reference) {
       esc(r.title) + '</bdi>' + (r.revision ? ' <small><bdi>' + esc(r.revision) + '</bdi></small>' : "") +
       '</a></li>').join("") + '</ul></section>';
 }
+function fileFacts(board, reference) {
+  const ext = extension(board), size = byteCount(board);
+  const sha = /^[a-f0-9]{64}$/i.test(board.sha256 || "") ? board.sha256 : "";
+  const archive = ext === "RAR" || ext === "ZIP";
+  const rows = [
+    ["امتداد الملف","File extension",ext],
+    ["حجم الملف","File size",size],
+  ].filter(([, ,v]) => v).map(([ar,en,v]) =>
+    '<div class="bvr-field"><small>' + label(ar,en) + '</small><strong><bdi>' + esc(v) + '</bdi></strong></div>').join("");
+  const checksum = sha ? '<details class="bvr-filename"><summary>' +
+    label("التحقق من الملف بواسطة SHA-256","Check the file with SHA-256") +
+    '</summary><code dir="ltr">' + esc(sha) + '</code><p class="bvr-muted">' +
+    (archive ? label("قارن بصمة الأرشيف قبل فك الضغط. لكل ملف داخله بصمته الخاصة.","Compare the archive before extraction. Files inside have their own hashes.") :
+      label("قارن هذه البصمة ببصمة الملف بعد التنزيل.","Compare this hash with the downloaded file.")) + '</p></details>' : "";
+  const peer = reference.peer;
+  let comparison = "";
+  if (peer && /^\/boardview\/item\/[a-z0-9]+\/[a-z0-9-]+$/i.test(peer.path)) {
+    const status = peer.comparison === "same"
+      ? label("تتطابق البصمتان المسجلتان.","The recorded SHA-256 hashes match.")
+      : peer.comparison === "different"
+        ? label("تختلف بصمتا الملفين رغم تطابق بيانات الفهرس.","The file hashes differ despite matching catalog fields.")
+        : label("لا تتوفر بصمتان للمقارنة.","Both hashes are required for comparison.");
+    comparison = '<p data-catalog-peer class="bvr-muted bvr-peer">' + label("سجل بنفس بيانات اللوحة","Same catalog identity") +
+      ' · <a href="' + esc(peer.path) + '"><bdi>' + esc(peer.file) + '</bdi></a> ' + status + '</p>';
+  }
+  return '<div data-file-facts><div class="bvr-fields">' + rows + '</div>' + checksum + comparison + '</div>';
+}
+
 function browseLinks(reference) {
   const known = new Set((reference.related || []).map(item => item.path));
+  if (reference.peer) known.add(reference.peer.path);
   const links = (reference.browse || []).filter(item => !known.has(item.path) &&
     /^\/boardview\/item\/[a-z0-9]+\/[a-z0-9-]+$/i.test(item.path));
   if (!links.length) return "";
@@ -75,6 +97,7 @@ function existingSeoLinks(board, priority, suggestions, reference) {
       '</h2><ol>' + checks + '</ol><ul class="bvr-link-list">' + links + '</ul></section>';
   }
   const seen = new Set([...(reference.related || []), ...(reference.browse || [])].map(item => item.path));
+  if (reference.peer) seen.add(reference.peer.path);
   const links = (Array.isArray(suggestions) ? suggestions : []).filter(item => {
     const path = boardPath(item);
     if (seen.has(path)) return false;
@@ -91,9 +114,17 @@ function existingSeoLinks(board, priority, suggestions, reference) {
 export function renderBoardPage(board, reference = {}, suggestions = []) {
   const display = boardDisplayIdentity(board), priority = priorityBoardPages.get(board.file);
   const name = display.brand + " " + shortModel(display);
-  const heading = priority?.title || name;
+  const heading = priority?.title || reference.variantTitle || name;
   const canonical = "https://pcbrlab.com" + boardPath(board), download = "/download/" + fileKey(board.file);
-  const description = priority?.description || ("ملف BoardView للوحة " + name + ". تحقق من رقم اللوحة والمراجعة قبل الاستخدام.");
+  const facts = [board.board && !heading.includes(board.board) && ("رقم اللوحة " + board.board),
+    board.revision && !heading.includes(board.revision) && ("المراجعة " + board.revision),
+    extension(board), byteCount(board)].filter(Boolean);
+  const description = priority?.description || ("ملف BoardView للوحة " + heading +
+    (facts.length ? " — " + facts.join("، ") : "") + ". " +
+    (reference.peer ? "قارن بيانات الملف بالسجل المماثل قبل التنزيل." :
+     reference.related?.length ? "راجع السجلات ذات الموديل المشابه وطابق رقم اللوحة والمراجعة." :
+     reference.searchBios?.length ? "تتوفر نتائج بحث BIOS بالموديل دون تأكيد التوافق." :
+     "طابق الموديل ورقم اللوحة قبل الاستخدام."));
   const photo = renderPhoto(reference, name);
   const fields = [
     ["الشركة","Manufacturer",display.brand], ["الموديل","Model",display.model],
@@ -144,6 +175,7 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     '<section class="bvr-panel">' + sectionTitle("file","هوية اللوحة والملف","Board and file identity") +
     '<div class="bvr-fields">' + fields + '</div><details class="bvr-filename"><summary>' + label("اسم الملف الأصلي","Original filename") +
     '</summary><code dir="ltr">' + esc(board.file) + '</code></details>' +
+    fileFacts(board, reference) +
     (display.classificationEvidence ? '<p class="bvr-muted">' + label("تصنيف الموديل وفق صفحة الشركة. اسم الملف الأصلي محفوظ كما هو.","Model classification follows the manufacturer’s product page. The original filename is preserved.") +
       ' <a href="' + esc(display.classificationEvidence) + '" target="_blank" rel="noopener noreferrer">ASRock ↗</a></p>' : "") +
     '</section>' + existingSeoLinks(board, priority, suggestions, reference) + browseLinks(reference) + '<p class="bvr-warning">' + label("تحقق من الشركة والموديل ورقم اللوحة والمراجعة قبل استخدام أي ملف. احتفظ بنسخة احتياطية قبل البرمجة.","Verify the manufacturer, model, board number and revision before using any file. Keep a backup before programming.") +
