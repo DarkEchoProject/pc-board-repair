@@ -1,4 +1,5 @@
 import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?v=20261118-2';
+import { archiveStem, indexSearchFields, prepareQuery, rankSearchFields } from '../search-ranking.js?v=20261230-1';
 
 (()=>{
   'use strict';
@@ -19,15 +20,13 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
   const PAGE_SIZE=24;
   let page=1;
   let records=[];
+  let searchIndex=new Map();
   let selectedCompany='';
   let brands=[];
   if(!search||!results||!countEl||!pager||!reset)return;
   const initialQuery = new URLSearchParams(location.search).get('q');
   if(initialQuery)search.value=initialQuery;
 
-  const normalize=value=>String(value??'').toLowerCase().normalize('NFKC')
-    .replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه')
-    .replace(/[ًٌٍَُِّْـ]/g,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
   const friendlyName=item=>String(item.file||'BIOS').replace(/\.(rar|zip|7z)$/i,'').trim();
   const fileType=item=>{const match=String(item.file||'').match(/\.(rar|zip|7z)$/i);return match?match[1].toUpperCase():'BIOS';};
   function empty(message,container=results){
@@ -45,7 +44,15 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
     const link=document.createElement('a');link.className='biosDownload';
     link.textContent='⬇️ تحميل BIOS';link.href=item.download_url;
     link.target='_blank';link.rel='noopener noreferrer';
-    card.append(head,name,link);
+    card.append(head,name);
+    const hash=String(item.sha256||'').toLowerCase();
+    if(/^[a-f0-9]{64}$/.test(hash)){
+      const details=document.createElement('details');details.className='biosFileHash muted';
+      const summary=document.createElement('summary');summary.textContent='SHA-256';
+      const code=document.createElement('code');code.dir='ltr';code.textContent=hash;
+      details.append(summary,code);card.append(details);
+    }
+    card.append(link);
     return card;
   }
   function sortedCompanyItems(items){
@@ -67,17 +74,13 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
     });
   }
   function filtered(){
-    const terms=normalize(search.value).split(/\s+/).filter(Boolean);
-    const b=companyMode?selectedCompany.toLowerCase():(brandSelect?.value||'');
-    return records.filter(item=>{
-      if(b&&(companyMode?item.brand.toLowerCase():item.brand)!==b)return false;
-      if(!terms.length)return true;
-      const text=`${item.brand} ${item.file} ${item.relative_path||''}`;
-      const hay=normalize(text);
-      let packed;
-      return terms.every(term=>hay.includes(term)||(packed??=hay.replace(/\s+/g,'')).includes(term));
-    }).sort((a,b)=>compare(String(a.brand),String(b.brand))||
-      compare(String(a.file),String(b.file)));
+    const query=prepareQuery(search.value);
+    const b=companyMode?selectedCompany.toLowerCase():(brandSelect?.value||'').toLowerCase();
+    return records.filter(item=>!b||item.brand.toLowerCase()===b)
+      .map(item=>({item,score:query.text?rankSearchFields(searchIndex.get(item),query):1}))
+      .filter(row=>row.score>0)
+      .sort((a,b)=>b.score-a.score||compare(a.item.brand,b.item.brand)||compare(a.item.file,b.item.file))
+      .map(row=>row.item);
   }
   function activeSearch(){return companyMode||Boolean(search.value.trim()||brandSelect?.value);}
   function renderPager(total){
@@ -145,6 +148,7 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
           records=await readCatalog(dataUrl);
         }
       }else records=await readCatalog(dataUrl);
+      searchIndex=new Map(records.map(item=>[item,indexSearchFields([item.file,archiveStem(item.file)], [item.brand,item.relative_path])]));
       brands=[...new Set(records.map(i=>i.brand))].sort(compare);
       if(companyMode){
         const requested=new URLSearchParams(location.search).get('brand')||'';
@@ -171,6 +175,8 @@ import { normalizeBiosCatalog, biosCompanyCatalogPath } from './catalog-data.js?
         if(brandSelect){
           brandSelect.append(...brands.map(name=>{const option=document.createElement('option');option.value=name;option.textContent=name;return option;}));
         }
+        const requestedBrand=brands.find(name=>name.toLowerCase()===requested.toLowerCase());
+        if(brandSelect&&requestedBrand)brandSelect.value=requestedBrand;
         buildCompanies();render();
       }
     }catch(err){
