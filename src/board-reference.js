@@ -90,6 +90,37 @@ export function approvedBoardExtras(board, entry, biosByHash) {
   return result;
 }
 
+// Company pages already link to the first eight records. Partition the remaining
+// models alphabetically into small branches for a second route to every file.
+// These are catalog navigation links, never a hardware compatibility claim.
+function addCatalogLinks(rows, result) {
+  const companies = new Map();
+  for (const row of rows) {
+    const key = row.board.brand.trim().toLowerCase();
+    if (!companies.has(key)) companies.set(key, []);
+    companies.get(key).push(row);
+  }
+  function distribute(parents, rest) {
+    if (!rest.length) return;
+    const width = Math.ceil(rest.length / parents.length);
+    parents.forEach((parent, i) => {
+      const segment = rest.slice(i * width, (i + 1) * width);
+      if (!segment.length) return;
+      const children = segment.slice(0, 4);
+      result.get(parent.key).browse = children.map(({board}) => ({
+        path: boardPath(board), title: boardDisplayTitle(board)
+      }));
+      distribute(children, segment.slice(4));
+    });
+  }
+  for (const group of companies.values()) {
+    const rest = group.slice(8).sort((a, b) =>
+      a.display.model.localeCompare(b.display.model, "en", {numeric:true}) ||
+      a.board.file.localeCompare(b.board.file, "en"));
+    distribute(group.slice(0, 8), rest);
+  }
+}
+
 // Called by the build, never by the Worker on a page request.
 export function buildBoardReferences(boards, bios, { imageFiles = new Set(), approved = {} } = {}) {
   const biosByHash = new Map(), biosByBrandToken = new Map(), groups = new Map(), rows = [];
@@ -141,5 +172,6 @@ export function buildBoardReferences(boards, bios, { imageFiles = new Set(), app
       imageFiles.has(board.image) && !unsuitableImages.has(board.image) && phrase && samePhrase(board.image, phrase) && samePhrase(board.image, norm(display.brand)) ? board.image : "";
     result.set(key, { image, searchTerm: term, searchBios, related, ...extras });
   }
+  addCatalogLinks(rows, result);
   return result;
 }

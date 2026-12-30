@@ -58,6 +58,15 @@ function relatedSection(reference) {
       esc(r.title) + '</bdi>' + (r.revision ? ' <small><bdi>' + esc(r.revision) + '</bdi></small>' : "") +
       '</a></li>').join("") + '</ul></section>';
 }
+function browseLinks(reference) {
+  const known = new Set((reference.related || []).map(item => item.path));
+  const links = (reference.browse || []).filter(item => !known.has(item.path) &&
+    /^\/boardview\/item\/[a-z0-9]+\/[a-z0-9-]+$/i.test(item.path));
+  if (!links.length) return "";
+  return '<nav class="bvr-panel">' + sectionTitle("layers","تصفح فهرس الشركة","Browse the company catalog") +
+    '<ul class="bvr-link-list">' + links.map(item => '<li><a href="' + esc(item.path) +
+      '"><bdi>' + esc(item.title) + '</bdi></a></li>').join("") + '</ul></nav>';
+}
 function existingSeoLinks(board, priority, suggestions, reference) {
   if (priority) {
     const checks = priority.checks.map(check => '<li>' + esc(check) + '</li>').join("");
@@ -65,7 +74,7 @@ function existingSeoLinks(board, priority, suggestions, reference) {
     return '<section class="bvr-panel" lang="ar" dir="rtl"><h2 class="bvr-section-title">' + esc(priority.sectionTitle) +
       '</h2><ol>' + checks + '</ol><ul class="bvr-link-list">' + links + '</ul></section>';
   }
-  const seen = new Set((reference.related || []).map(item => item.path));
+  const seen = new Set([...(reference.related || []), ...(reference.browse || [])].map(item => item.path));
   const links = (Array.isArray(suggestions) ? suggestions : []).filter(item => {
     const path = boardPath(item);
     if (seen.has(path)) return false;
@@ -137,7 +146,7 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     '</summary><code dir="ltr">' + esc(board.file) + '</code></details>' +
     (display.classificationEvidence ? '<p class="bvr-muted">' + label("تصنيف الموديل وفق صفحة الشركة. اسم الملف الأصلي محفوظ كما هو.","Model classification follows the manufacturer’s product page. The original filename is preserved.") +
       ' <a href="' + esc(display.classificationEvidence) + '" target="_blank" rel="noopener noreferrer">ASRock ↗</a></p>' : "") +
-    '</section>' + existingSeoLinks(board, priority, suggestions, reference) + '<p class="bvr-warning">' + label("تحقق من الشركة والموديل ورقم اللوحة والمراجعة قبل استخدام أي ملف. احتفظ بنسخة احتياطية قبل البرمجة.","Verify the manufacturer, model, board number and revision before using any file. Keep a backup before programming.") +
+    '</section>' + existingSeoLinks(board, priority, suggestions, reference) + browseLinks(reference) + '<p class="bvr-warning">' + label("تحقق من الشركة والموديل ورقم اللوحة والمراجعة قبل استخدام أي ملف. احتفظ بنسخة احتياطية قبل البرمجة.","Verify the manufacturer, model, board number and revision before using any file. Keep a backup before programming.") +
     '</p></div>' + (side ? '<aside class="bvr-side">' + side + '</aside>' : "") + '</div></main>' +
     '<footer><div class="footerLinks"><a href="/community">' + label("غرفة الصيانة","Repair room") + '</a><a href="/about">' + label("من نحن","About") +
     '</a><a href="/contact">' + label("اتصل بنا","Contact") + '</a><a href="/privacy">' + label("سياسة الخصوصية","Privacy Policy") +
