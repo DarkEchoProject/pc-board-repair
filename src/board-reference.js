@@ -90,6 +90,78 @@ export function approvedBoardExtras(board, entry, biosByHash) {
   return result;
 }
 
+export function shortModel(display) {
+  let model = display.model;
+  const escaped = display.brand.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
+  if (escaped) model = model.replace(new RegExp("^" + escaped + "\\s+", "i"), "");
+  return model.replace(/\s*\([^)]*\)\s*$/g, "").replace(/\s+-\s+.*$/, "")
+    .replace(/\s+\d{2}-[A-Z0-9-]+.*$/i, "").trim() || "BoardView";
+}
+
+// Resolve collisions at build time, without loading other details in the Worker.
+// An identical catalog identity is not evidence of firmware compatibility.
+function describeVariants(rows, result) {
+  const variants = new Map(), identities = new Map();
+  const add = (map, key, row) => {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(row);
+  };
+  for (const row of rows) {
+    const { board, display } = row;
+    const heading = display.brand + " " + shortModel(display);
+    add(variants, heading.trim().toLowerCase(), row);
+    add(identities, JSON.stringify(identityFields.concat("platform", "type").map(k => board[k] || "")), row);
+  }
+  for (const group of variants.values()) {
+    if (group.length < 2) continue;
+    const titles = group.map(({board}) => boardDisplayTitle(board));
+    const candidates = [
+      (b, i) => titles[i],
+      (b, i) => [titles[i], !titles[i].includes(b.board) && b.board, b.revision].filter(Boolean).join(" · "),
+      (b, i) => [titles[i], b.platform, b.revision].filter(Boolean).join(" · "),
+      (b, i) => [titles[i], extension(b), byteCount(b)].filter(Boolean).join(" · "),
+      (b, i) => hash(b.sha256)
+        ? [titles[i], extension(b), "SHA-256 " + hash(b.sha256).slice(0, 10) + "…"].join(" · ")
+        : titles[i],
+    ];
+    const pending = new Set(group.keys());
+    for (const candidate of candidates) {
+      const options = group.map(({board}, i) => candidate(board, i));
+      const normalized = options.map(x => x.toLowerCase());
+      for (const i of pending) {
+        const id = normalized[i];
+        if (options[i].length > 95 || normalized.indexOf(id) !== normalized.lastIndexOf(id)) continue;
+        result.get(group[i].key).variantTitle = options[i];
+        pending.delete(i);
+      }
+    }
+    for (const i of pending) {
+      const { board, key } = group[i];
+      // Use the real archive label when hardware fields don't distinguish records.
+      result.get(key).variantTitle = board.file;
+    }
+  }
+  for (const group of identities.values()) {
+    if (group.length < 2) continue;
+    for (const {board, key} of group) {
+      const other = group.find(row => row.key !== key);
+      if (!other) continue;
+      const left = hash(board.sha256), right = hash(other.board.sha256);
+      result.get(key).peer = {
+        path: boardPath(other.board), file: other.board.file,
+        comparison: !left || !right ? "unknown" : left === right ? "same" : "different"
+      };
+    }
+  }
+}
+export function extension(board) {
+  return String(board.file).match(/\.([a-z0-9]{1,8})$/i)?.[1].toUpperCase() || "";
+}
+export function byteCount(board) {
+  return Number.isSafeInteger(board.size_bytes) && board.size_bytes > 0
+    ? board.size_bytes.toLocaleString("en-US") + " bytes" : "";
+}
+
 // Company pages already link to the first eight records. Partition the remaining
 // models alphabetically into small branches for a second route to every file.
 // These are catalog navigation links, never a hardware compatibility claim.
@@ -172,6 +244,7 @@ export function buildBoardReferences(boards, bios, { imageFiles = new Set(), app
       imageFiles.has(board.image) && !unsuitableImages.has(board.image) && phrase && samePhrase(board.image, phrase) && samePhrase(board.image, norm(display.brand)) ? board.image : "";
     result.set(key, { image, searchTerm: term, searchBios, related, ...extras });
   }
+  describeVariants(rows, result);
   addCatalogLinks(rows, result);
   return result;
 }
