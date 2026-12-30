@@ -66,14 +66,7 @@ class PageAdSpaces {
 
 class SiteIssueLink {
   constructor(url) {
-    let source = url.pathname;
-    const brand = url.searchParams.get("brand");
-    if (/^\/(boardview|bios)\/company$/.test(url.pathname) && brand) {
-      source += `?${new URLSearchParams({ brand })}`;
-    }
-    this.href = url.pathname === "/contact"
-      ? "#site-issue"
-      : `/contact?from=${encodeURIComponent(source)}#site-issue`;
+    this.href = url.pathname === "/contact" ? "#site-issue" : "/contact#site-issue";
   }
 
   element(element) {

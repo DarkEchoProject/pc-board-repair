@@ -6,7 +6,18 @@
   const status = document.getElementById("siteIssueStatus");
   const address = "alinasser00001@gmail.com";
   const canonical = new URL(document.querySelector('link[rel="canonical"]').href);
-  const sourcePath = new URLSearchParams(location.search).get("from");
+  // Keep old bookmarks working. Never copy search terms, OAuth parameters or fragments.
+  let sourcePath = new URLSearchParams(location.search).get("from");
+  if (!sourcePath && location.hash === "#site-issue" && document.referrer) {
+    const previous = new URL(document.referrer);
+    if (previous.origin === location.origin && previous.pathname !== "/contact") {
+      sourcePath = previous.pathname;
+      const brand = previous.searchParams.get("brand");
+      if (/^\/(boardview|bios)\/company$/.test(sourcePath) && brand) {
+        sourcePath += "?" + new URLSearchParams({brand});
+      }
+    }
+  }
 
   if (sourcePath?.startsWith("/") && !sourcePath.startsWith("//") && !/[\\#\u0000-\u001f\u007f]/.test(sourcePath)) {
     const source = new URL(sourcePath, canonical);
