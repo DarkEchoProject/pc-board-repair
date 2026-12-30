@@ -111,3 +111,43 @@
     max-width: 300px;
   }
 }
+
+/* Locally rendered affiliate banner; no third-party resources are loaded. */
+.pcbrAdSlot--affiliate {
+  height: auto;
+  min-height: clamp(96px, 12vw, 140px);
+  font-size: inherit;
+  border-style: solid;
+}
+.pcbrAffiliateAd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.pcbrAffiliateAd__copy { flex: 1 1 230px; min-width: 0; }
+.pcbrAffiliateAd__copy small { display: block; font-size: .75rem; font-weight: 400; }
+.pcbrAffiliateAd__copy strong { display: block; font-size: 1.2rem; margin-block: 4px; text-align: start; }
+.pcbrAffiliateAd__copy p { margin: 0; font-size: .875rem; font-weight: 400; }
+.pcbrAffiliateAd__link {
+  display: inline-block;
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: #fff !important;
+  background: #b83c22;
+  text-align: center;
+  font-size: .9rem;
+  text-decoration: none;
+}
+.pcbrAffiliateAd__link:hover { background: #95301c; }
+.pcbrAffiliateAd__link:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.pcbrAffiliateAd .pcbrAffiliateAd__en { display: none; }
+html:lang(en) .pcbrAffiliateAd .pcbrAffiliateAd__ar { display: none; }
+html:lang(en) .pcbrAffiliateAd .pcbrAffiliateAd__en { display: revert; }
+@media (max-width: 480px) {
+  .pcbrAffiliateAd__link { width: 100%; box-sizing: border-box; }
+}
