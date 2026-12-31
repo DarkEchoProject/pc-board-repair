@@ -200,3 +200,57 @@ html:lang(en) .pcbrAffiliateAd .pcbrAffiliateAd__en { display: revert; }
     width: 100%;
   }
 }
+
+
+/* Homepage: two product cards in the existing top positions. */
+.pcbrTitleAds--home-affiliate {
+  grid-template-columns: minmax(0, 240px) minmax(0, 1fr) minmax(0, 240px);
+  grid-template-areas: "meter title solder";
+  align-items: center;
+}
+.pcbrTitleAds--home-affiliate > .pcbrAdSpaces--top {
+  max-width: 240px;
+  justify-self: center;
+}
+.pcbrTitleAds--home-affiliate > .pcbrAdSpaces--top:first-child { grid-area: meter; }
+.pcbrTitleAds--home-affiliate > .pcbrTitleAds__center { grid-area: title; }
+.pcbrTitleAds--home-affiliate > .pcbrAdSpaces--top:last-child { grid-area: solder; }
+.pcbrTitleAds--home-affiliate .pcbrAdSlot--affiliate {
+  max-height: none;
+  aspect-ratio: auto;
+  min-height: 285px;
+  padding: 12px;
+  border: 1px solid var(--pcbr-ad-border);
+  border-radius: 16px;
+  font-size: inherit;
+}
+.pcbrTitleAds--home-affiliate .pcbrAffiliateAd__photo {
+  width: min(100%, 128px);
+}
+@media (max-width: 900px) {
+  .pcbrTitleAds--home-affiliate {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "title title" "meter solder";
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pcbrTitleAds--home-affiliate > .pcbrAdSpaces--top {
+    height: 100%;
+    max-width: 280px;
+  }
+  .pcbrTitleAds--home-affiliate .pcbrAdSlot--affiliate { height: 100%; }
+}
+@media (max-width: 480px) {
+  .pcbrTitleAds--home-affiliate {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "title" "meter" "solder";
+  }
+  .pcbrTitleAds--home-affiliate > .pcbrAdSpaces--top { max-width: 100%; }
+  .pcbrTitleAds--home-affiliate .pcbrAdSlot--affiliate { min-height: 0; }
+  .pcbrTitleAds--home-affiliate .pcbrAffiliateAd {
+    grid-template-columns: minmax(0, 90px) minmax(0, 1fr);
+    align-items: center;
+  }
+  .pcbrTitleAds--home-affiliate .pcbrAffiliateAd__link,
+  .pcbrTitleAds--home-affiliate .pcbrAffiliateAd__note { grid-column: 1 / -1; }
+}
