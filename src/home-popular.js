@@ -5,7 +5,7 @@ const freshTTL = 3600;
 const backupTTL = 7 * 86400;
 
 function render(data, source) {
-  return { source, html: popularCards(data), total: data.total };
+  return { source, html: popularCards(data), total: data.total, sample: data.sample === true };
 }
 
 async function cached(cache, key, source) {
@@ -23,11 +23,11 @@ async function save(cache, key, data, ttl) {
   }));
 }
 
-export async function homeRanking(url, ctx, internal, cache = caches.default, timeout = 800) {
+export async function homeRanking(url, ctx, internal, cache = caches.default, timeout = 800, simulation = null) {
   // One public ranking per origin and edge location. No cookies or query variants.
   const key = url.origin + "/api/stats/__home-top-v1";
   const backup = key + "-last-good";
-  const hit = await cached(cache, key, "hit");
+  const hit = !simulation && await cached(cache, key, "hit");
   if (hit) return hit;
 
   const controller = new AbortController();
@@ -39,13 +39,11 @@ export async function homeRanking(url, ctx, internal, cache = caches.default, ti
         reject(new Error("Ranking timeout"));
       }, timeout);
     });
-    // Branch previews have an empty, isolated Durable Object. Read only the
-    // public counters there. Production dispatches directly to the inner router.
-    const preview = /^[a-f0-9]{8}-pc-board-repair\.alinasser00001\.workers\.dev$/.test(url.hostname);
-    const request = new Request((preview ? "https://pcbrlab.com" : url.origin) + endpoint,
+    const request = new Request(url.origin + endpoint,
       { signal: controller.signal, redirect: "error" });
     const load = async () => {
-      const response = await (preview ? fetch(request) : internal(request));
+      if (simulation) throw new Error("Simulated preview outage");
+      const response = await internal(request);
       if (!response.ok) throw new Error("Ranking unavailable");
       return response.json();
     };
@@ -56,10 +54,21 @@ export async function homeRanking(url, ctx, internal, cache = caches.default, ti
     ]));
     return result;
   } catch {
-    return await cached(cache, backup, "stale") || { source: "directory" };
+    const stale = simulation !== "cold" && await cached(cache, backup, "stale");
+    return stale || { source: "directory" };
   } finally {
     clearTimeout(timer);
   }
+}
+
+export function homepageRanking(url, env, ctx, router, cache = caches.default) {
+  // Only isolated preview deployments receive this variable. The public API
+  // and production never receive the sample or honor outage query parameters.
+  const preview = env.HOME_RANKING_SAMPLE && url.hostname.endsWith(".workers.dev");
+  const mode = preview && url.searchParams.get("ranking-test");
+  const simulation = mode === "cold" || mode === "offline" ? mode : null;
+  const bindings = preview ? { ...env, homeSample: env.HOME_RANKING_SAMPLE } : env;
+  return homeRanking(url, ctx, req => router.fetch(req, bindings, ctx), cache, 800, simulation);
 }
 
 export function injectRanking(rewriter, ranking) {
@@ -68,6 +77,7 @@ export function injectRanking(rewriter, ranking) {
       el.setAttribute("data-ranking", ranking.source);
       // The static HTML already contains the directory link.
       if (ranking.html) el.setInnerContent(ranking.html, { html: true });
+      if (ranking.sample) el.before('<p class="muted">معاينة من إحصائيات 31 ديسمبر 2026</p>', { html: true });
     },
   });
   if (Number.isSafeInteger(ranking.total) && ranking.total > 0) {

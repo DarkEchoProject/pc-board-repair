@@ -1,4 +1,4 @@
-import { homeRanking, injectRanking } from "./home-popular.js";
+import { homepageRanking, injectRanking } from "./home-popular.js";
 import { loginHref } from "../public/login-return.js";
 import baseWorker, { ChatRoom } from "./seo-entry.js";
 import { serveLatestYouTubeVideos } from "./youtube-latest.js";
@@ -347,7 +347,7 @@ export default {
     const home = request.method === "GET" && url.pathname === "/" &&
       response.status === 200 && /^text\/html\b/i.test(response.headers.get("content-type") || "");
     const ranking = home
-      ? await homeRanking(url, ctx, req => baseWorker.fetch(req, env, ctx))
+      ? await homepageRanking(url, env, ctx, baseWorker)
       : null;
     const page = withHeaderUi(response, url, ranking);
     return request.method === "GET"

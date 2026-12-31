@@ -238,6 +238,11 @@ export default {
         try{const key=await verifiedBiosKey(env.ASSETS,url.origin,link);if(!key)return json({ok:false},404);return await recordStats(request,env,"bios",key);}catch{return json({ok:false},503);}
       }
       if(request.method!=="GET"||!["/api/stats/top","/api/stats/summary"].includes(url.pathname))return json({error:"Not found"},404);
+      // Only the homepage preview dispatch supplies homeSample. Use the same
+      // board lookup as production without changing any stored counters.
+      if (env.homeSample && url.pathname === "/api/stats/top") {
+        return includeTopBoards(json({ ...JSON.parse(env.homeSample), sample: true }), env);
+      }
       const response=await env.CHAT_ROOM.getByName("site-stats").fetch(request);
       if(response.ok&&url.pathname==="/api/stats/top"&&url.searchParams.get("include")==="boards")return includeTopBoards(response,env);
       return response;

@@ -83,3 +83,26 @@ test("HTMLRewriter preserves the static directory link on failure", () => {
   } }, { source: "directory" });
   assert.equal(attrs["data-ranking"], "directory");
 });
+
+test("preview outage switches never affect production or overwrite a good ranking", async () => {
+  const { homepageRanking } = await import("../src/home-popular.js");
+  const entries = new Map();
+  const cache = { match: k => entries.get(k)?.clone(), put: (k,v) => entries.set(k,v) };
+  const ctx = { waitUntil() {} };
+  const env = { HOME_RANKING_SAMPLE: "preview" };
+  let calls = 0;
+  const router = { fetch(req, bindings) {
+    calls++;
+    assert.equal(!!bindings.homeSample, new URL(req.url).hostname.endsWith(".workers.dev"));
+    return healthy();
+  } };
+  const open = u => homepageRanking(new URL(u), env, ctx, router, cache);
+  const preview = "https://example.workers.dev/";
+  assert.equal((await open(preview)).source, "fresh");
+  assert.equal((await open(preview + "?ranking-test=offline")).source, "stale");
+  assert.equal((await open(preview + "?ranking-test=cold")).source, "directory");
+  assert.equal((await open(preview)).source, "hit");
+  assert.equal(calls, 1);
+  assert.equal((await open("https://pcbrlab.com/?ranking-test=cold")).source, "fresh");
+  assert.equal(calls, 2);
+});

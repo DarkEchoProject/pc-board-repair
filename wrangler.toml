@@ -51,3 +51,7 @@ redact_query_string = true
 [[previews.durable_objects.bindings]]
 name = "CHAT_ROOM"
 class_name = "ChatRoom"
+
+# Public counters captured 2026-12-31. Only used by the isolated homepage preview.
+[previews.vars]
+HOME_RANKING_SAMPLE = '{"total":84,"items":[{"key":"11k4xfp","count":3},{"key":"1owh5zf","count":3},{"key":"1u2sdr2","count":3},{"key":"1wpm2a0","count":3},{"key":"1o7emb1","count":2},{"key":"1vxsa87","count":2}]}'
