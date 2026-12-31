@@ -1,0 +1,10 @@
+#catalogPage[hidden] {display:none!important}
+#catalogPage .catalogPager {display:flex;gap:.4rem;align-items:center;justify-content:center;flex-wrap:wrap;margin:1.2rem 0}
+.catalogPager a,.catalogPager span[aria-current] {display:inline-flex;justify-content:center;align-items:center;min-width:2.25rem;min-height:2.25rem;padding:.3rem .65rem;border:1px solid currentColor;border-radius:.55rem;text-decoration:none}
+.catalogPager [aria-current] {background:#14684e;color:white}
+.catalogPager a:hover,.catalogPager a:focus-visible {text-decoration:underline}
+.catalogIndex {list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:.55rem}
+.catalogIndex a {display:block;padding:.7rem;border:1px solid #8397ab55;border-radius:.6rem;overflow-wrap:anywhere}
+#catalogPage .biosFile:target {outline:3px solid #0ca678;scroll-margin-top:7rem}
+#related-files {overflow-wrap:anywhere;margin-block:1.25rem}
+#related-files li {margin-block:.5rem}

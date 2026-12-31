@@ -3,6 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs';
 import { boardPath, mergeBoards, normalizeBoards } from '../src/board-catalog.js';
 import { renderBoardPage } from '../src/board-reference-page.js';
+import { assetPath, pageCount } from '../src/catalog-pages.js';
 import { isoDay, newest, recordDay } from './sitemap-dates.mjs';
 
 const read = file => fs.readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
@@ -26,7 +27,14 @@ test('unique public URLs, one valid lastmod each, no downloads', () => {
 test('every BoardView route renders a titled canonical page, also linked in the directory', () => {
   const boards = mergeBoards(...['boards','boards-large'].map(name =>
     normalizeBoards(JSON.parse(read('data/' + name + '.json').replace(/^\uFEFF/, '')))));
-  const directory = new Set([...read('boardview/directory.html').matchAll(/href="(\/boardview\/item\/[^"]+)"/g)].map(m => m[1]));
+  const directory = new Set();
+  for (let n = 1; n <= pageCount(boards.length); n++) {
+    const {html} = JSON.parse(read(assetPath('boardview','',n).slice(1)));
+    for (const m of html.matchAll(/href="(\/boardview\/item\/[^"]+)"/g)) {
+      assert.ok(!directory.has(m[1]));
+      directory.add(m[1]);
+    }
+  }
   assert.equal(directory.size, boards.length);
   assert.equal([...entries.keys()].filter(p => p.startsWith('/boardview/item/')).length, boards.length);
   for (const board of boards) {

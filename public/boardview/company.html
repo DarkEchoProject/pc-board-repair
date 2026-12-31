@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../boardview-extra.css">
 <link rel="icon" href="/favicon.ico?v=4" sizes="any">
 <link rel="icon" type="image/png" href="/site-logo.png?v=4">
+<link rel="stylesheet" href="/catalog-pages.css">
 </head>
 <body>
 <header><a class="logo" href="/">⚙️ PC Board Repair</a><nav><a href="/">الرئيسية</a><a href="/boardview/">BoardView</a><a href="/bios/">BIOS</a><a href="/community">غرفة الصيانة</a><a href="/about">من نحن</a><a href="/contact">اتصل بنا</a></nav></header>
@@ -32,6 +33,7 @@
     <div class="filterActions"><span id="resultCount" class="resultCount">جاري التحميل...</span><button id="resetBtn" class="resetBtn" type="button">مسح الفلاتر</button></div>
   </section>
 
+  <section id="catalogPage"></section>
   <div id="list"></div>
   <div id="pagination" class="pagination" hidden></div>
 </main>
@@ -39,7 +41,8 @@
 <script type="module">
 import { boardPath as detailHref, fileKey, fetchBoardCatalog, normalizeSearchText, compactSearchText } from "/board-catalog.js?v=20261119-1";
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
-const brand=new URLSearchParams(location.search).get('brand')||'';let items=[];let page=1;const PAGE_SIZE=24;
+const brand=new URLSearchParams(location.search).get('brand')||'';let items=[];let page=1;const PAGE_SIZE=100;
+const listing=document.getElementById('catalogPage');
 document.getElementById('crumbBrand').textContent=brand;
 if(!document.body.hasAttribute('data-company-editorial')){
   document.getElementById('title').textContent=brand?brand+' BoardView':'BoardView';
@@ -50,11 +53,20 @@ function card(b){const meta=[b.type,b.board,b.revision,b.platform,cleanNote(b.no
 function filtered(){const t=normalizeSearchText(search.value),compact=compactSearchText(search.value);let list=items.filter(b=>{if(t){const hay=normalizeSearchText(Object.values(b).join(' '));if(!hay.includes(t)&&!hay.replace(/\s+/g,'').includes(compact))return false;}if(typeFilter.value&&b.type!==typeFilter.value)return false;if(dataFilter.value==='board'&&!String(b.board||'').trim())return false;if(dataFilter.value==='revision'&&!String(b.revision||'').trim())return false;if(dataFilter.value==='image'&&!String(b.image||'').trim())return false;return true;});const key=sortFilter.value;list.sort((a,b)=>String((key==='board'?a.board:key==='type'?a.type:a.model)||'').localeCompare(String((key==='board'?b.board:key==='type'?b.type:b.model)||''),'en'));return list;}
 function renderPagination(total){const el=document.getElementById('pagination');const pages=Math.ceil(total/PAGE_SIZE);if(pages<=1){el.hidden=true;el.innerHTML='';return}el.hidden=false;const start=Math.max(1,page-2),end=Math.min(pages,start+4);let html=`<button class="pageBtn" ${page===1?'disabled':''} data-page="${page-1}">السابق</button>`;for(let p=start;p<=end;p++)html+=`<button class="pageBtn ${p===page?'active':''}" data-page="${p}">${p}</button>`;html+=`<button class="pageBtn" ${page===pages?'disabled':''} data-page="${page+1}">التالي</button>`;el.innerHTML=html;el.querySelectorAll('[data-page]').forEach(btn=>btn.addEventListener('click',()=>{page=Number(btn.dataset.page);render();scrollTo({top:document.getElementById('list').offsetTop-100,behavior:'smooth'});}));}
 function bindDownloadTracking(){document.querySelectorAll('.downloadTrack').forEach(a=>a.addEventListener('click',()=>{if(typeof gtag==='function')gtag('event','boardview_download',{board_brand:a.dataset.brand||'',board_model:a.dataset.model||'',file_name:a.getAttribute('href')||''});},{once:true}));}
-function render(){const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));if(page>pages)page=1;const slice=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);resultCount.textContent=`تم العثور على ${list.length} نتيجة`;document.getElementById('list').innerHTML=slice.length?slice.map(card).join(''):'<div class="emptyState">لا توجد نتائج مطابقة.</div>';renderPagination(list.length);bindDownloadTracking();}
+function render(){
+  const active=!!(search.value.trim()||typeFilter.value||dataFilter.value||sortFilter.value!=='model');
+  listing.hidden=active;
+  if(!active && listing.childElementCount){
+    document.getElementById('list').replaceChildren();
+    document.getElementById('pagination').hidden=true;
+    resultCount.textContent='عدد ملفات الشركة '+items.length;
+    return;
+  }
+  const list=filtered(),pages=Math.max(1,Math.ceil(list.length/PAGE_SIZE));if(page>pages)page=1;const slice=list.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);resultCount.textContent=`تم العثور على ${list.length} نتيجة`;document.getElementById('list').innerHTML=slice.length?slice.map(card).join(''):'<div class="emptyState">لا توجد نتائج مطابقة.</div>';renderPagination(list.length);bindDownloadTracking();}
 function fillTypes(){const types=[...new Set(items.map(b=>b.type).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),'en'));typeFilter.insertAdjacentHTML('beforeend',types.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join(''));}
 const totalStat=document.getElementById("totalStat"),boardStat=document.getElementById("boardStat"),revisionStat=document.getElementById("revisionStat");
 const search=document.getElementById('search'),typeFilter=document.getElementById('typeFilter'),dataFilter=document.getElementById('dataFilter'),sortFilter=document.getElementById('sortFilter'),resultCount=document.getElementById('resultCount');
-fetchBoardCatalog().then(clean=>{items=clean.filter(b=>b.brand.trim().toLowerCase()===brand.trim().toLowerCase());document.getElementById('intro').textContent=brand?`يوجد ${items.length} ملفًا ضمن ${brand}. استخدم البحث والفلاتر ثم افتح صفحة الملف للتحقق من التفاصيل قبل التحميل.`:'اختر شركة من صفحة BoardView.';totalStat.textContent=items.length.toLocaleString('ar');boardStat.textContent=items.filter(b=>String(b.board||'').trim()).length.toLocaleString('ar');revisionStat.textContent=items.filter(b=>String(b.revision||'').trim()).length.toLocaleString('ar');fillTypes();render();}).catch(()=>document.getElementById('list').innerHTML='<div class="emptyState">تعذر تحميل ملفات هذه الشركة.</div>');
+fetchBoardCatalog().then(clean=>{items=clean.filter(b=>b.brand.trim().toLowerCase()===brand.trim().toLowerCase());document.getElementById('intro').textContent=brand?`يوجد ${items.length} ملفًا ضمن ${brand}. استخدم البحث والفلاتر ثم افتح صفحة الملف للتحقق من التفاصيل قبل التحميل.`:'اختر شركة من صفحة BoardView.';totalStat.textContent=items.length.toLocaleString('ar');boardStat.textContent=items.filter(b=>String(b.board||'').trim()).length.toLocaleString('ar');revisionStat.textContent=items.filter(b=>String(b.revision||'').trim()).length.toLocaleString('ar');fillTypes();bindDownloadTracking();render();}).catch(()=>{if(!listing.childElementCount)document.getElementById('list').innerHTML='<div class="emptyState">تعذر تحميل ملفات هذه الشركة.</div>';});
 [search,typeFilter,dataFilter,sortFilter].forEach(el=>el.addEventListener(el.tagName==='INPUT'?'input':'change',()=>{page=1;render()}));
 document.getElementById('resetBtn').addEventListener('click',()=>{search.value='';typeFilter.value='';dataFilter.value='';sortFilter.value='model';page=1;render();search.focus();});
 </script></body></html>

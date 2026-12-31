@@ -96,23 +96,24 @@ function existingSeoLinks(board, priority, suggestions, reference) {
     return '<section class="bvr-panel" lang="ar" dir="rtl"><h2 class="bvr-section-title">' + esc(priority.sectionTitle) +
       '</h2><ol>' + checks + '</ol><ul class="bvr-link-list">' + links + '</ul></section>';
   }
-  const seen = new Set([...(reference.related || []), ...(reference.browse || [])].map(item => item.path));
-  if (reference.peer) seen.add(reference.peer.path);
-  const links = (Array.isArray(suggestions) ? suggestions : []).filter(item => {
-    const path = boardPath(item);
-    if (seen.has(path)) return false;
-    seen.add(path);
-    return true;
-  }).map(item => '<li><a href="' + esc(boardPath(item)) + '"><bdi>' + esc(item.model || item.board || item.file) + '</bdi></a></li>').join("");
   const company = '/boardview/company?brand=' + encodeURIComponent(board.brand || "");
   return '<section class="bvr-panel">' + sectionTitle("link","روابط فهرس BoardView","BoardView catalog links") +
     '<ul class="bvr-link-list"><li><a href="' + esc(company) + '">' + label("ملفات الشركة","Manufacturer files") +
     '</a></li><li><a href="/boardview/directory">' + label("فهرس جميع الموديلات","All models") +
     '</a></li><li><a href="/boardview/featured">' + label("الملفات المختارة","Featured files") +
-    '</a></li></ul>' + (links ? '<h3>' + label("ملفات مقترحة","Suggested files") + '</h3><ul class="bvr-link-list">' + links + '</ul>' : "") + '</section>';
+    '</a></li></ul>' + '</section>';
+}
+
+function fileLinks(reference) {
+  if (!reference.fileLinks?.length) return "";
+  const links = reference.fileLinks.map(item => '<li><a href="' + esc(item.path) + '"><bdi>' +
+    esc(item.title) + '</bdi></a></li>').join("");
+  return '<section class="bvr-panel" id="related-files">' +
+    sectionTitle("link","ملفات ذات صلة","Related files") + '<ul class="bvr-link-list">' + links + '</ul></section>';
 }
 export function renderBoardPage(board, reference = {}, suggestions = []) {
   const display = boardDisplayIdentity(board), priority = priorityBoardPages.get(board.file);
+  const brandPath = "/boardview/company?brand=" + encodeURIComponent(display.brand);
   const name = display.brand + " " + shortModel(display);
   const heading = priority?.title || reference.variantTitle || name;
   const canonical = "https://pcbrlab.com" + boardPath(board), download = "/download/" + fileKey(board.file);
@@ -148,7 +149,7 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     isPartOf:{"@type":"WebSite",name:"PC Board Repair",url:"https://pcbrlab.com/"},
     breadcrumb:{"@type":"BreadcrumbList",itemListElement:[
       {"@type":"ListItem",position:1,name:"الرئيسية",item:"https://pcbrlab.com/"},
-      {"@type":"ListItem",position:2,name:"BoardView",item:"https://pcbrlab.com/boardview/"},
+      {"@type":"ListItem",position:2,name:display.brand,item:"https://pcbrlab.com"+brandPath},
       {"@type":"ListItem",position:3,name:heading,item:canonical}
     ]}
   }).replace(/</g, "\\u003c");
@@ -163,8 +164,8 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     '</a><a href="/boardview/">BoardView</a><a href="/bios/">BIOS</a><a href="/community">' + label("غرفة الصيانة","Repair room") +
     '</a><a href="/contact">' + label("اتصل بنا","Contact") + '</a></nav>' +
     '<div class="languageBox bvr-language"><label><span class="bvr-sr">Language</span><select class="languageSelect" aria-label="اللغة / Language"><option value="ar">العربية</option><option value="en">English</option></select></label></div></header>' +
-    '<main class="wrap bvr-wrap"><div class="crumb bvr-crumb"><a href="/">' + label("الرئيسية","Home") + '</a><span>←</span><a href="/boardview/">BoardView</a><span>←</span><bdi>' +
-    esc(name) + '</bdi></div><article class="bvr-hero' + (photo ? " bvr-has-photo" : "") + '"><div class="bvr-hero-copy">' +
+    '<main class="wrap bvr-wrap"><div class="crumb bvr-crumb"><a href="/">' + label("الرئيسية","Home") + '</a><span>←</span><a href="' + esc(brandPath) + '">' + esc(display.brand) + '</a><span>←</span><bdi aria-current="page">' +
+    esc(heading) + '</bdi></div><article class="bvr-hero' + (photo ? " bvr-has-photo" : "") + '"><div class="bvr-hero-copy">' +
     '<div class="bvr-kicker">BoardView</div><span class="brandTag"><bdi>' + esc(display.brand) + '</bdi></span>' +
     '<h1><bdi>' + esc(heading) + '</bdi></h1><p class="bvr-muted">' +
     label("مرجع ملف اللوحة وبياناته الفنية وروابطه المرتبطة.","Board file reference, technical details and related links.") +
@@ -179,7 +180,7 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     (display.classificationEvidence ? '<p class="bvr-muted">' + label("تصنيف الموديل وفق صفحة الشركة. اسم الملف الأصلي محفوظ كما هو.","Model classification follows the manufacturer’s product page. The original filename is preserved.") +
       ' <a href="' + esc(display.classificationEvidence) + '" target="_blank" rel="noopener noreferrer">ASRock ↗</a></p>' : "") +
     '</section>' + existingSeoLinks(board, priority, suggestions, reference) + browseLinks(reference) + '<p class="bvr-warning">' + label("تحقق من الشركة والموديل ورقم اللوحة والمراجعة قبل استخدام أي ملف. احتفظ بنسخة احتياطية قبل البرمجة.","Verify the manufacturer, model, board number and revision before using any file. Keep a backup before programming.") +
-    '</p></div>' + (side ? '<aside class="bvr-side">' + side + '</aside>' : "") + '</div></main>' +
+    '</p></div>' + (side ? '<aside class="bvr-side">' + side + '</aside>' : "") + '</div>' + fileLinks(reference) + '</main>' +
     '<footer><div class="footerLinks"><a href="/community">' + label("غرفة الصيانة","Repair room") + '</a><a href="/about">' + label("من نحن","About") +
     '</a><a href="/contact">' + label("اتصل بنا","Contact") + '</a><a href="/privacy">' + label("سياسة الخصوصية","Privacy Policy") +
     '</a><a href="/terms">' + label("شروط الاستخدام","Terms of Use") + '</a></div><div>© 2026 PC Board Repair</div></footer>' +

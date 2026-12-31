@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://pcbrlab.com/</loc><lastmod>2026-12-31</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/</loc><lastmod>2026-12-10</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/boardview/featured</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/directory</loc><lastmod>2026-12-07</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/directory</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/boardview/hp-compaq-dc5800-c453-vrm-repair</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/market/</loc><lastmod>2026-12-03</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/intel</loc><lastmod>2026-11-13</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/intel</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/community</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://pcbrlab.com/about</loc><lastmod>2026-12-03</lastmod></url>
   <url><loc>https://pcbrlab.com/contact</loc><lastmod>2026-12-30</lastmod></url>
@@ -46,76 +46,76 @@
   <url><loc>https://pcbrlab.com/component-testing/inductor-testing</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/component-testing/mosfet-testing</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/component-testing/resistor-testing</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/asrock-h81m-vg4</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/dell-latitude-e5450</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/dell-optiplex-7010</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/dell-optiplex-780</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/hp-prodesk-400-ms-7860</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/models/hp-stream-11-da0y0hmb6f0</loc><lastmod>2026-11-13</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Acer</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=AMD</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Apple</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=ASRock</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=ASUS</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Biostar</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Compal</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Dell</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Digilite</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=ECS</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Foxconn</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Fujitsu</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Gigabyte</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=HP</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Huaqin</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Huawei</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Intel</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Inventec</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=LCFC</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Lenovo</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=LG</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Microsoft</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=MSI</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=NVIDIA</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=ODM</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Other</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Panasonic</loc><lastmod>2026-11-19</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Pegatron</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Quanta</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Samsung</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Sony</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Tongfang</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Toshiba</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Valve</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/boardview/company?brand=Wistron</loc><lastmod>2026-12-07</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Acer</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Apple</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=ASRock</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=ASUS</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Biostar</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Clevo</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Compal</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Dell</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=ECS</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Foxconn</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Fujitsu</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Gigabyte</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=HP</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Huawei</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Intel</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Inventec</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=LCFC</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Lenovo</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Microsoft</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=MSI</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Other</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Pegatron</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Quanta</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Razer</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Samsung</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Sony</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Toshiba</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Wistron</loc><lastmod>2026-12-30</lastmod></url>
-  <url><loc>https://pcbrlab.com/bios/company?brand=Xiaomi</loc><lastmod>2026-12-30</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/asrock-h81m-vg4</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/dell-latitude-e5450</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/dell-optiplex-7010</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/dell-optiplex-780</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/hp-prodesk-400-ms-7860</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/models/hp-stream-11-da0y0hmb6f0</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Acer</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=AMD</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Apple</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=ASRock</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=ASUS</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Biostar</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Compal</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Dell</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Digilite</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=ECS</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Foxconn</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Fujitsu</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Gigabyte</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=HP</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Huaqin</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Huawei</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Intel</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Inventec</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=LCFC</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Lenovo</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=LG</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Microsoft</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=MSI</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=NVIDIA</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=ODM</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Other</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Panasonic</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Pegatron</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Quanta</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Samsung</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Sony</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Tongfang</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Toshiba</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Valve</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/boardview/company?brand=Wistron</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Acer</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Apple</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=ASRock</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=ASUS</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Biostar</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Clevo</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Compal</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Dell</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=ECS</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Foxconn</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Fujitsu</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Gigabyte</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=HP</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Huawei</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Intel</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Inventec</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=LCFC</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Lenovo</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Microsoft</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=MSI</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Other</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Pegatron</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Quanta</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Razer</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Samsung</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Sony</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Toshiba</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Wistron</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/bios/company?brand=Xiaomi</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/boardview/item/pcg08e/dell-optiplex-780-arrowhead-btx-arrowhead-btx</loc><lastmod>2026-10-10</lastmod></url>
   <url><loc>https://pcbrlab.com/boardview/item/m2sklj/asrock-h81m-vg4-70-mxgs80-a04-rev-1-00-2-02</loc><lastmod>2026-12-10</lastmod></url>
   <url><loc>https://pcbrlab.com/boardview/item/1usc29/asrock-990fx-extreme4-70-mxgid0-a02-rev-1-06</loc><lastmod>2026-12-10</lastmod></url>

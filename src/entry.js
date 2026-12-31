@@ -1,7 +1,8 @@
 import appWorker, { ChatRoom } from "./app.js";
 import { boardPath, mergeBoards, normalizeBoards } from "./board-catalog.js";
 import { priorityBoardPages, priorityCompanyPages } from "./seo-priority.js";
-import { companies } from "../.wrangler/pcbr-company-index.js";
+import { pageHref, pageNumber, assetPath } from "./catalog-pages.js";
+import { companies, catalogSizes } from "../.wrangler/pcbr-company-index.js";
 import { lookupBoardDetail, readBoardDetail } from "./board-details.js";
 
 const SITE = "https://pcbrlab.com";
@@ -250,18 +251,15 @@ async function withCustom404(request, response, env) {
   });
 }
 
-function renderCompanyPage(response, company, isBios, canonical) {
-  const priority = priorityCompanyPages.get(canonical.slice(SITE.length));
+function renderCompanyPage(response, company, isBios, canonical, number, html) {
+  const priority = priorityCompanyPages.get(canonical.slice(SITE.length).split("&page=")[0]);
   const name = priority?.title ?? `${company.brand} ${isBios ? "BIOS" : "BoardView"}`;
-  const title = `${name} | PC Board Repair`;
+  const title = `${name} — صفحة ${number} | PC Board Repair`;
   const heading = priority?.title ?? (isBios ? `ملفات BIOS — ${company.brand}` : `${company.brand} BoardView`);
   const description = priority?.description ?? (isBios
     ? `تصفح ملفات BIOS الخاصة بشركة ${company.brand} وابحث بالموديل أو رقم اللوحة.`
     : `تصفح خرائط BoardView الخاصة بشركة ${company.brand} حسب الموديل ورقم اللوحة والإصدار.`);
   const count = company.count.toLocaleString("ar-LB");
-  const links = company.examples.map(({ label, href }) =>
-    `<li><a href="${escapeHtml(href)}">${escapeHtml(label)}</a></li>`,
-  ).join("");
   const text = value => ({ element(element) { element.setInnerContent(value); } });
 
   return new HTMLRewriter()
@@ -276,30 +274,76 @@ function renderCompanyPage(response, company, isBios, canonical) {
     })
     .on("body", {
       element(element) {
-        if (priority) element.setAttribute("data-company-editorial", "");
+        element.setAttribute("data-company-editorial", "");
       },
     })
-    .on(isBios ? "#biosCompanyHeading" : "#title", text(heading))
+    .on(isBios ? "#biosCompanyHeading" : "#title", text(heading + " — صفحة " + number))
     .on(isBios ? "#biosCompanyDescription" : "#intro", {
       element(element) {
         element.setInnerContent(description);
-        if (priority) element.after(renderPriorityNotes(priority), { html: true });
+        if (priority && number === 1) element.after(renderPriorityNotes(priority), { html: true });
       },
     })
     .on(isBios ? "#biosCrumbBrand" : "#crumbBrand", text(company.brand))
     .on(isBios ? "#biosCompanyTotal" : "#totalStat", text(count))
     .on(isBios ? "#biosResultCount" : "#resultCount", text(`عدد ملفات الشركة ${count}`))
-    .on(isBios ? "#biosResults" : "#list", {
-      element(element) {
-        element.setInnerContent(`<section class="sectionBlock"><h2>نماذج من ملفات الشركة</h2><ul>${links}</ul></section>`, { html: true });
-      },
-    })
+    .on("#catalogPage", { element(el) { el.setInnerContent(html, { html: true }); } })
+    .transform(response);
+}
+
+async function listingHtml(env, section, brand, page) {
+  const path = assetPath(section, brand, page);
+  const response = await env.ASSETS.fetch(new Request(SITE + path));
+  if (!response.ok) throw Error("Missing listing");
+  const data = await response.json();
+  if (!data.html || data.route !== pageHref(section,brand,page)) throw Error("Invalid listing");
+  return data.html;
+}
+
+function pageRedirect(url, size) {
+  const page = pageNumber(url,size);
+  if (!page) return new Response(null, {status:404});
+  if (page === 1 && url.searchParams.has("page")) {
+    url.searchParams.delete("page");
+    return Response.redirect(url,301);
+  }
+}
+
+async function directoryResponse(request,env,ctx,section) {
+  const url = new URL(request.url);
+  const size = catalogSizes[section];
+  const invalid = pageRedirect(url,size);
+  if (invalid) return invalid;
+  const page = pageNumber(url,size);
+  const base = pageHref(section,"",1);
+  const template = await appWorker.fetch(new Request(url.origin + base, {method:request.method}),env,ctx);
+  if (!template.ok) return template;
+  const bios = section === "bios";
+  const heading = (bios ? "أرشيف BIOS" : "فهرس جميع ملفات BoardView") + " — صفحة " + page;
+  const headers = new Headers(template.headers);
+  for (const key of ["etag","last-modified","content-length"]) headers.delete(key);
+  headers.set("cache-control","public, max-age=300");
+  const response = new Response(template.body,{headers});
+  if (request.method === "HEAD") return response;
+  const html = await listingHtml(env,section,"",page);
+  return new HTMLRewriter()
+    .on("title",{element(el){el.setInnerContent(heading+" | PC Board Repair");}})
+    .on("h1",{element(el){el.setInnerContent(heading);}})
+    .on('link[rel="canonical"]',{element(el){el.setAttribute("href",SITE+pageHref(section,"",page));}})
+    .on("#catalogPage",{element(el){el.setInnerContent(html,{html:true});}})
     .transform(response);
 }
 
 async function companyPageResponse(request, env, ctx) {
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   const url = new URL(request.url);
+  if (url.pathname === "/boardview/directory" || url.pathname === "/bios/") {
+    try {
+      return await directoryResponse(request,env,ctx,url.pathname === "/bios/" ? "bios" : "boardview");
+    } catch {
+      return new Response(null,{status:503,headers:{"cache-control":"no-store"}});
+    }
+  }
   const legacy = url.pathname.match(/^\/boardview\/(asrock|dell|hp|msi)(?:\.html)?\/?$/i);
   if (legacy) {
     url.pathname = "/boardview/company";
@@ -321,6 +365,9 @@ async function companyPageResponse(request, env, ctx) {
     });
   }
 
+  const invalid = pageRedirect(url, company.count);
+  if (invalid) return invalid;
+  const page = pageNumber(url,company.count);
   const companyPath = `/${section}/company`;
   if (url.pathname !== companyPath || requestedBrand !== company.brand || url.searchParams.getAll("brand").length !== 1) {
     url.pathname = companyPath;
@@ -339,8 +386,8 @@ async function companyPageResponse(request, env, ctx) {
     headers.delete("last-modified");
     headers.delete("content-length");
     const response = new Response(headOnly ? null : template.body, { headers });
-    const canonical = `${SITE}${companyPath}?brand=${encodeURIComponent(company.brand)}`;
-    return headOnly ? response : renderCompanyPage(response, company, section === "bios", canonical);
+    const canonical = SITE + pageHref(section, company.brand, page);
+    return headOnly ? response : renderCompanyPage(response, company, section === "bios", canonical, page, await listingHtml(env,section,company.brand,page));
   } catch {
     return new Response(headOnly ? null : "Temporary error", {
       status: 503,
