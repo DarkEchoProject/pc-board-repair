@@ -17,7 +17,7 @@ class HeaderUiHead {
     if (this.showAdSpaces) {
       if (this.isBiosPage) element.append('<script src="/bios-download-stats.js?v=20261119-1" defer></script>', { html: true });
       element.append('<script src="/site-notice.js?v=20261118-1" defer></script>', { html: true });
-      element.append('<link rel="stylesheet" href="/site-ads.css?v=20261231-3"><script src="/site-ads.js?v=20261210-1" defer></script>', { html: true });
+      element.append('<link rel="stylesheet" href="/site-ads.css?v=20261231-4"><script src="/site-ads.js?v=20261210-1" defer></script>', { html: true });
     }
     element.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"d776a04c82684fbaa3c8e9f78d77cb26"}\'></script>', { html: true });
   }
@@ -38,27 +38,64 @@ function biosAffiliateMarkup() {
   </div>`;
 }
 
-function adSpacesMarkup(shape, slotIds, className = "", biosAffiliate = false) {
+const HOME_AFFILIATE_OFFERS = {
+  "top-square-1": {
+    "title": "ZOYI ZT-98",
+    "image": "zoyi-zt98.webp",
+    "size": 220,
+    "ar": "ابدأ تشخيص أعطال البورد بدقة: قياس الجهد والمقاومة وفحص الاستمرارية. اختر الموديل المناسب لورشتك.",
+    "en": "Diagnose boards with voltage, resistance and continuity checks. Choose the model that suits your workbench.",
+    "href": "https://rzekl.com/g/1e8d114494625535cb9916525dc3e8/?subid=home_multimeter&ulp=https%3A%2F%2Far.aliexpress.com%2Fitem%2F1005007865339719.html%3Fspm%3Da2g0o.productlist.main.4.5b7c6dd0NGoC1v%26algo_pvid%3Df8fa8798-291b-40fc-b8b7-14861b422390%26algo_exp_id%3Df8fa8798-291b-40fc-b8b7-14861b422390-3%26pdp_ext_f%3D%257B%2522order%2522%253A%2522597%2522%252C%2522eval%2522%253A%25221%2522%252C%2522fromPage%2522%253A%2522search%2522%257D%26pdp_npi%3D6%2540dis%2521LBP%25212490208.79%25211173307.35%2521%2521%2521184.00%252186.70%2521%25400be71e1e17987346748181186e0f24%252112000042603096719%2521sea%2521LB%2521899997372%2521ACX%25211%25210%2521n_tag%253A-29919%253Bd%253Ab7fea21c%253Bm03_new_user%253A-29894%253BpisId%253A5000000218634689%26curPageLogUid%3DEi1q0u8gvcuz%26utparam-url%3Dscene%253Asearch%257Cquery_from%253A%257Cx_object_id%253A1005007865339719%257C_p_origin_prod%253A"
+  },
+  "top-square-2": {
+    "title": "FNIRSI HS-02A",
+    "image": "fnirsi-hs02a.webp",
+    "size": 420,
+    "ar": "كاوية ذكية محمولة حتى 100 واط، للتحكم بحرارة اللحام وإصلاح المكونات الإلكترونية. تحقق من الملحقات المتاحة.",
+    "en": "Portable smart soldering iron rated up to 100 W, with temperature control for electronics repair. Check available accessories.",
+    "href": "https://rzekl.com/g/1e8d114494625535cb9916525dc3e8/?subid=home_soldering&ulp=https%3A%2F%2Far.aliexpress.com%2Fitem%2F1005013071611592.html%3Fspm%3Da2g0o.productlist.main.3.68aa59faXFDju2%26algo_pvid%3D0dc66181-4ca4-4ef5-90d0-2d03a25b5d41%26algo_exp_id%3D0dc66181-4ca4-4ef5-90d0-2d03a25b5d41-2%26pdp_ext_f%3D%257B%2522order%2522%253A%2522-1%2522%252C%2522eval%2522%253A%25221%2522%252C%2522fromPage%2522%253A%2522search%2522%257D%26pdp_npi%3D6%2540dis%2521LBP%25214060123.02%25213978920.56%2521%2521%2521300.00%2521294.00%2521%25402102ef5e17987352997378486e10de%252112000060224128172%2521sea%2521LB%2521899997372%2521ACX%25211%25210%2521n_tag%253A-29919%253Bd%253Ab7fea21c%253Bm03_new_user%253A-29894%26curPageLogUid%3DP2b3k1hc4uI6%26utparam-url%3Dscene%253Asearch%257Cquery_from%253A%257Cx_object_id%253A1005013071611592%257C_p_origin_prod%253A"
+  }
+};
+
+function homeAffiliateMarkup(offer) {
+  return `<div class="pcbrAffiliateAd">
+    <img class="pcbrAffiliateAd__photo" src="/images/affiliate/${offer.image}" alt="${offer.title}" width="${offer.size}" height="${offer.size}" decoding="async">
+    <div class="pcbrAffiliateAd__copy">
+      <strong dir="ltr">${offer.title}</strong>
+      <p class="pcbrAffiliateAd__ar">${offer.ar}</p>
+      <p class="pcbrAffiliateAd__en">${offer.en}</p>
+    </div>
+    <a class="pcbrAffiliateAd__link" href="${offer.href.replace(/&/g, "&amp;")}" target="_blank" rel="sponsored noopener noreferrer"><b class="pcbrAffiliateAd__ar">شاهد العرض على AliExpress</b><b class="pcbrAffiliateAd__en">View offer on AliExpress</b></a>
+    <small class="pcbrAffiliateAd__note pcbrAffiliateAd__ar">قد نحصل على عمولة عند الشراء.</small>
+    <small class="pcbrAffiliateAd__note pcbrAffiliateAd__en">We may earn a commission on purchases.</small>
+  </div>`;
+}
+
+function adSpacesMarkup(shape, slotIds, className = "", biosAffiliate = false, homeAffiliate = false) {
   const slots = slotIds.map(id => {
-    const affiliate = biosAffiliate && id === "top-square-1";
-    return `<div class="pcbrAdSlot pcbrAdSlot--${shape}${affiliate ? " pcbrAdSlot--affiliate" : ""}" data-ad-slot="${id}">${affiliate ? biosAffiliateMarkup() : "<span>أعلن هنا</span>"}</div>`;
+    const homeOffer = homeAffiliate ? HOME_AFFILIATE_OFFERS[id] : null;
+    const biosOffer = biosAffiliate && id === "top-square-1";
+    const affiliate = homeOffer || biosOffer;
+    const markup = homeOffer ? homeAffiliateMarkup(homeOffer) : biosOffer ? biosAffiliateMarkup() : "<span>أعلن هنا</span>";
+    return `<div class="pcbrAdSlot pcbrAdSlot--${shape}${affiliate ? " pcbrAdSlot--affiliate" : ""}" data-ad-slot="${id}">${markup}</div>`;
   }).join("");
   return `<aside class="pcbrAdSpaces ${className}" aria-label="مساحات إعلانية">${slots}</aside>`;
 }
 
 class TitleAdSpaces {
-  constructor(state, isImage = false, isBiosPage = false) {
+  constructor(state, isImage = false, isBiosPage = false, isHomePage = false) {
     this.state = state;
     this.isImage = isImage;
     this.isBiosPage = isBiosPage;
+    this.isHomePage = isHomePage;
   }
 
   element(element) {
     if (this.state.inserted) return;
     this.state.inserted = true;
     const kind = this.isImage ? "image" : "title";
-    element.before(`<div class="pcbrTitleAds pcbrTitleAds--${kind}${this.isBiosPage ? " pcbrTitleAds--affiliate" : ""}">${adSpacesMarkup("square", ["top-square-1"], "pcbrAdSpaces--top", this.isBiosPage)}<div class="pcbrTitleAds__center">`, { html: true });
-    element.after(`</div>${adSpacesMarkup("square", ["top-square-2"], "pcbrAdSpaces--top")}</div>`, { html: true });
+    element.before(`<div class="pcbrTitleAds pcbrTitleAds--${kind}${this.isHomePage ? " pcbrTitleAds--home-affiliate" : this.isBiosPage ? " pcbrTitleAds--affiliate" : ""}">${adSpacesMarkup("square", ["top-square-1"], "pcbrAdSpaces--top", this.isBiosPage, this.isHomePage)}<div class="pcbrTitleAds__center">`, { html: true });
+    element.after(`</div>${adSpacesMarkup("square", ["top-square-2"], "pcbrAdSpaces--top", false, this.isHomePage)}</div>`, { html: true });
   }
 }
 
@@ -123,8 +160,8 @@ function withHeaderUi(response, url) {
     const isBiosPage = /^\/bios(?:\/|$)/i.test(url.pathname);
     const isBoardReference = /^\/boardview\/item\//i.test(url.pathname);
     if (!isBoardReference) {
-      rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true, isBiosPage));
-      rewriter.on("h1", new TitleAdSpaces(titleAdSpaces, false, isBiosPage));
+      rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true, isBiosPage, isHomePage));
+      rewriter.on("h1", new TitleAdSpaces(titleAdSpaces, false, isBiosPage, isHomePage));
     }
     rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference));
   }
