@@ -32,3 +32,15 @@ export function latestCards(latest) {
   }
   return cards.map(b => miniCard(b)).join("\n");
 }
+
+export function popularCards(data) {
+  const items = data?.items;
+  if (!Array.isArray(items) || items.length !== 6 ||
+      new Set(items.map(item => item.key)).size !== 6 ||
+      items.some(({ key, count, board }, i) =>
+        !key || key !== board?.key || !(board.model || board.board) ||
+        !Number.isSafeInteger(count) || count < 1 || (i && count > items[i - 1].count))) {
+    throw new Error("Invalid download ranking");
+  }
+  return items.map(({ board, count }) => miniCard(board, count)).join("\n");
+}

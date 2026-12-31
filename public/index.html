@@ -130,7 +130,7 @@
 
 <section class="sectionBlock dynamicSection">
   <div class="sectionHead"><div><h2>🔥 الأكثر تحميلًا</h2><p class="muted">ترتيب تلقائي حسب عدد التنزيلات التي تتم من الموقع ابتداءً من تفعيل العداد.</p></div><span id="downloadTotal" class="countBadge" hidden></span></div>
-  <div id="popularFiles" class="miniFileGrid"><div class="emptyState">سيظهر ترتيب الملفات هنا بعد بدء التنزيلات.</div></div>
+  <div id="popularFiles" class="miniFileGrid"><a class="imageBtn" href="/boardview/directory">تصفّح فهرس ملفات BoardView الكامل</a></div>
 </section>
 
 <section class="sectionBlock"><h2>الأقسام</h2><div class="grid"><a class="card" href="/diagnostics/calculators"><div class="ico">🧮</div><h3>حاسبات إلكترونية للصيانة</h3><p class="muted">قانون أوم، مقسم الجهد، مقاومات التوازي ورموز القطع.</p></a><a class="card" href="/market/"><div class="ico">♻️</div><h3>سوق بوردات كمبيوتر</h3><p class="muted">عندك بورد خردة أو قطعة زائدة؟ اعرضها، أو اطلب قطعة لإكمال تصليحك.</p></a><a class="card" href="/boardview/"><div class="ico">🗺️</div><h3>خرائط BoardView</h3><p class="muted">بحث متقدم حسب الشركة والموديل ورقم البورد ونوع الملف.</p></a><a class="card" href="/bios/"><div class="ico">💾</div><h3>BIOS</h3><p class="muted">ملفات BIOS مرتبة حسب الشركة والموديل.</p></a><a class="card" href="/community"><div class="ico">💬</div><h3>غرفة الصيانة والطلبات</h3><p class="muted">اطلب مخططًا أو BoardView أو BIOS وناقش أعطال اللوحات مع الزوار والفنيين.</p></a><a class="card" href="/diagnostics/"><div class="ico">🔧</div><h3>التشخيص</h3><p class="muted">خطوات قياس عملية لأعطال No Power والشورت والإقلاع ودوائر التغذية.</p></a><a class="card" href="/component-testing/"><div class="ico">🔬</div><h3>فحص القطع بالأفوميتر</h3><p class="muted">طريقة فحص الديود والمقاومة والترانزستور وMOSFET والمكثف والملف والفيوز والقراءات المتوقعة.</p></a></div></section>
@@ -139,12 +139,11 @@
 </main>
 <footer><div class="footerLinks"><a href="/diagnostics/">التشخيص</a><a href="/component-testing/">فحص القطع</a><a href="/community">غرفة الصيانة</a><a href="/about">من نحن</a><a href="/contact">اتصل بنا</a><a href="/privacy">سياسة الخصوصية</a><a href="/terms">شروط الاستخدام</a><a href="/disclaimer">إخلاء المسؤولية</a><a href="/copyright">حقوق النشر</a></div><div>© 2026 PC Board Repair</div></footer>
 <script type="module">
-import { latestCards, miniCard } from "/home-cards.js?v=20261231-1";
+import { latestCards, popularCards } from "/home-cards.js?v=20261231-2";
 
-function refreshLatest(latest) {
-  const grid = document.getElementById('latestFiles');
+function refreshCards(grid, html) {
   const next = document.createElement('template');
-  next.innerHTML = latestCards(latest);
+  next.innerHTML = html;
   const current = [...grid.children];
   const incoming = [...next.content.children];
   if (current.length === incoming.length &&
@@ -167,7 +166,7 @@ async function loadHome(){
     Number.isInteger(stats.biosCount)?stats.biosCount.toLocaleString('ar'):'—';
 
   try {
-    refreshLatest(latest);
+    refreshCards(document.getElementById('latestFiles'), latestCards(latest));
   } catch (error) {
     console.warn('Keeping static latest files', error);
   }
@@ -180,24 +179,21 @@ async function loadHome(){
     document.getElementById('homeVisitCount').textContent='—';
   }
 
-  try{
-    const s=await fetch('/api/stats/top?limit=6&include=boards',{cache:'no-store'}).then(x=>x.json());
-    const top=(s.items||[]).filter(x=>x.board);
-
-    document.getElementById('popularFiles').innerHTML=
-      top.length
-        ? top.map(x=>miniCard(x.board,x.count)).join('')
-        : '<div class="emptyState">لم تتكوّن إحصاءات تحميل كافية بعد؛ نعرض أحدث الملفات مؤقتًا.</div>'+
-          latest.slice(0,6).map(b=>miniCard(b,0)).join('');
-
+  // SSR already resolved the ranking (including the outage fallback).
+  const grid = document.getElementById('popularFiles');
+  if (grid.hasAttribute('data-ranking')) return;
+  try {
+    const response = await fetch('/api/stats/top?limit=6&include=boards');
+    if (!response.ok) return;
+    const s = await response.json();
+    refreshCards(grid, popularCards(s));
     if(s.total>0){
       const badge=document.getElementById('downloadTotal');
       badge.hidden=false;
       badge.textContent=`${Number(s.total).toLocaleString('ar')} تنزيل مسجّل`;
     }
-  }catch{
-    document.getElementById('popularFiles').innerHTML=
-      '<div class="emptyState">تعذر تحميل إحصاءات التنزيل مؤقتًا.</div>';
+  } catch (error) {
+    console.warn('Keeping existing download ranking', error);
   }
 }
 document.addEventListener('click',e=>{const a=e.target.closest('.downloadTrack');if(a&&typeof gtag==='function')gtag('event','boardview_download',{board_brand:a.dataset.brand||'',board_model:a.dataset.model||'',file_name:a.getAttribute('href')||''});});
