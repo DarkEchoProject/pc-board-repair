@@ -1,3 +1,4 @@
+import { homepageRanking, injectRanking } from "./home-popular.js";
 import { loginHref } from "../public/login-return.js";
 import baseWorker, { ChatRoom } from "./seo-entry.js";
 import { serveLatestYouTubeVideos } from "./youtube-latest.js";
@@ -146,7 +147,7 @@ function withFreshPageRequest(request, url) {
   return new Request(request, { headers });
 }
 
-function withHeaderUi(response, url) {
+function withHeaderUi(response, url, ranking) {
   if (response.status === 304) return response;
   const type = response.headers.get("content-type") || "";
   if (!type.toLowerCase().includes("text/html")) return response;
@@ -154,6 +155,7 @@ function withHeaderUi(response, url) {
   const rewriter = new HTMLRewriter()
     .on("head", new HeaderUiHead(showAdSpaces, url.pathname.startsWith('/bios/')))
     .on('footer a[href="/contact"]', new SiteIssueLink(url));
+  if (ranking) injectRanking(rewriter, ranking);
   if (showAdSpaces) {
     const isHomePage = url.pathname === "/" || url.pathname === "/index.html";
     const titleAdSpaces = { inserted: false };
@@ -342,7 +344,12 @@ export default {
     }
 
     const response = await baseWorker.fetch(withFreshPageRequest(request, url), env, ctx);
-    const page = withHeaderUi(response, url);
+    const home = request.method === "GET" && url.pathname === "/" &&
+      response.status === 200 && /^text\/html\b/i.test(response.headers.get("content-type") || "");
+    const ranking = home
+      ? await homepageRanking(url, env, ctx, baseWorker)
+      : null;
+    const page = withHeaderUi(response, url, ranking);
     return request.method === "GET"
       ? withMarketPreview(page, url, env)
       : page;

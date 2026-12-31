@@ -1,3 +1,6 @@
+import { buildPages } from "./catalog-pages.mjs";
+import { createHash } from 'node:crypto';
+import { newest, pageDay, recordDay, brandDay } from './sitemap-dates.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,12 +22,6 @@ const { origin: site } = JSON.parse(fs.readFileSync(new URL("./site-seo.json", i
 function escapeXml(value) {
   return String(value).replace(/[&<>"']/g, (ch) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;',
-  })[ch]);
-}
-
-function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (ch) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[ch]);
 }
 
@@ -65,6 +62,8 @@ const staticPaths = [
   '/terms.html',
   '/disclaimer.html',
   '/copyright.html',
+  '/content-sources.html',
+  '/rights-report.html',
   '/diagnostics/index.html',
   '/diagnostics/no-power.html',
   '/diagnostics/no-display.html',
@@ -79,28 +78,28 @@ const staticPaths = [
 ];
 
 const all = mergeBoards(readBuildCatalog(boardsJson, normalizeBoards), readBuildCatalog(boardsLargeJson, normalizeBoards));
+const entries = new Map();
+function addEntry(route, date) {
+  const url = new URL(route, site);
+  if (!date || url.origin !== site || url.hash || url.pathname + url.search !== route ||
+      /^\/(?:downloads?|api|admin)(?:\/|$)/i.test(url.pathname) || entries.has(route)) {
+    throw Error('Duplicate, undated or invalid sitemap URL: ' + route);
+  }
+  entries.set(route, date);
+}
+const boardDates = new Map();
 const boardPaths = [];
-const directoryItems = [];
 const homeBoards = [];
 
 for (const board of all) {
   const brand = String(board?.brand ?? '').trim();
   const model = String(board?.model ?? '').trim();
   const boardNo = String(board?.board ?? '').trim();
-  const revision = String(board?.revision ?? '').trim();
-  const type = String(board?.type ?? '').trim();
   const itemPath = boardPath(board);
 
+  if (!brand || !(model || boardNo)) throw Error('Empty BoardView page: ' + itemPath);
+  boardDates.set(itemPath, recordDay(board, true));
   boardPaths.push(itemPath);
-
-  directoryItems.push({
-    brand,
-    model,
-    board: boardNo,
-    revision,
-    type,
-    path: itemPath,
-  });
 
   homeBoards.push(board);
 }
@@ -108,86 +107,107 @@ for (const board of all) {
 const biosRecords = readBuildCatalog(biosJson, normalizeBiosCatalog);
 writeHomeSummary(homeBoards, biosRecords.length);
 
-function canonicalCompanyPaths(section, records) {
-  const brands = new Map();
-  for (const record of records) {
-    const brand = String(record.brand ?? '').trim();
-    if (brand && !brands.has(brand.toLowerCase())) brands.set(brand.toLowerCase(), brand);
-  }
-  return [...brands.values()].sort((a, b) => a.localeCompare(b, 'en'))
-    .map(brand => `/${section}/company?brand=${encodeURIComponent(brand)}`);
-}
-const companyPaths = [
-  ...canonicalCompanyPaths('boardview', homeBoards),
-  ...canonicalCompanyPaths('bios', biosRecords),
-];
-
 function toPublicUrlPath(p) {
   if (p.endsWith('/index.html')) return p.slice(0, -'index.html'.length);
   if (p.endsWith('.html')) return p.slice(0, -'.html'.length);
   return p;
 }
-const urls = [...new Set([...staticPaths.map(toPublicUrlPath), ...companyPaths, ...boardPaths])];
-const sitemap = [
-  '<?xml version="1.0" encoding="UTF-8"?>',
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  ...urls.map((urlPath) => `  <url><loc>${escapeXml(site + urlPath)}</loc></url>`),
-  '</urlset>',
-  '',
-].join('\n');
-writeBuildOutput(sitemapOutput, sitemap);
-
-const grouped = new Map();
-for (const item of directoryItems.sort((a, b) =>
-  a.brand.localeCompare(b.brand, 'en', { sensitivity: 'base' }) ||
-  a.model.localeCompare(b.model, 'en', { sensitivity: 'base' }) ||
-  a.board.localeCompare(b.board, 'en', { sensitivity: 'base' }) ||
-  a.revision.localeCompare(b.revision, 'en', { sensitivity: 'base' })
-)) {
-  if (!grouped.has(item.brand)) grouped.set(item.brand, []);
-  grouped.get(item.brand).push(item);
-}
-
+const ordered = homeBoards.slice().sort((a,b) =>
+  a.brand.localeCompare(b.brand, "en") || a.model.localeCompare(b.model, "en", {numeric:true}) ||
+  a.file.localeCompare(b.file, "en"));
+const listing = buildPages("boardview", ordered);
 const directory = [];
 directory.push('<!doctype html>');
 directory.push('<html lang="ar" dir="rtl">');
 directory.push('<head>');
 directory.push('<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">');
-directory.push('<title>فهرس جميع ملفات BoardView | PC Board Repair</title>');
+directory.push('<title>فهرس جميع ملفات BoardView — صفحة 1 | PC Board Repair</title>');
 directory.push('<meta name="description" content="فهرس HTML ثابت لجميع ملفات BoardView في PC Board Repair، مرتب حسب الشركة مع روابط مباشرة إلى صفحات الملفات لتسهيل التصفح والزحف.">');
 directory.push('<meta name="robots" content="index,follow">');
 directory.push(`<link rel="canonical" href="${site}/boardview/directory">`);
-directory.push('<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../boardview-extra.css">');
+directory.push('<link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../boardview-extra.css"><link rel="stylesheet" href="/catalog-pages.css">');
 directory.push('</head>');
 directory.push('<body>');
 directory.push('<header><a class="logo" href="/">PC Board Repair</a><nav><a href="/">الرئيسية</a><a href="/boardview/">BoardView</a><a href="/boardview/featured">ملفات مختارة</a><a href="/diagnostics/">التشخيص</a></nav></header>');
 directory.push('<main class="wrap">');
 directory.push('<div class="crumb"><a href="/">الرئيسية</a> ← <a href="/boardview/">BoardView</a> ← الفهرس الكامل</div>');
 directory.push('<h1>فهرس جميع ملفات BoardView</h1>');
-directory.push(`<p class="muted">يتضمن هذا الفهرس ${directoryItems.length} رابطًا مباشرًا وثابتًا إلى صفحات ملفات BoardView. استخدم بحث المتصفح للوصول بسرعة إلى الشركة أو الموديل أو رقم البورد أو Revision.</p>`);
-
-for (const [brand, items] of grouped) {
-  directory.push(`<section class="sectionBlock"><h2>${escapeHtml(brand)} <span class="countBadge">${items.length}</span></h2><ul>`);
-  for (const item of items) {
-    const parts = [];
-    if (item.model) parts.push(item.model);
-    if (item.board && item.board !== item.model) parts.push(item.board);
-    if (item.revision) parts.push(item.revision);
-    if (item.type) parts.push(item.type);
-    const label = escapeHtml(parts.join(' • ') || 'BoardView');
-    directory.push(`<li><a href="${escapeHtml(item.path)}">${label}</a></li>`);
-  }
-  directory.push('</ul></section>');
-}
-
+directory.push('<section id="catalogPage">' + listing.first + '</section>');
 directory.push('</main>');
 directory.push('<footer><div class="footerLinks"><a href="/boardview/">BoardView</a><a href="/boardview/featured">ملفات مختارة</a><a href="/diagnostics/">التشخيص</a><a href="/contact">اتصل بنا</a><a href="/privacy">سياسة الخصوصية</a></div><div>© 2026 PC Board Repair</div></footer>');
 directory.push('</body></html>');
 directory.push('');
 writeBuildOutput(directoryOutput, directory.join('\n'));
 
+function checkPage(file, route) {
+  const html = fs.readFileSync(path.join(publicDir, file), 'utf8');
+  const visible = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, '')
+    .replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!/<title[^>]*>[^<]+<\/title>/i.test(html) || !/<h1\b/i.test(html) || visible.length < 80 ||
+      /<meta[^>]+noindex/i.test(html)) throw Error('Empty or non-indexable page: ' + file);
+  if (route) {
+    // Mirror the canonical host normalization in src/seo-entry.js.
+    const canonical = html.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)/i)?.[1];
+    if (canonical?.replace('https://pc-board-repair.alinasser00001.workers.dev', site) !== site + route)
+      throw Error('Canonical mismatch: ' + file);
+  }
+}
+
+function listingDate(record) {
+  const dates = [brandDay(record.brand.trim()), recordDay(record)];
+  return dates.some(Boolean) ? newest(...dates) : null;
+}
+const latestBoard = newest(...homeBoards.map(listingDate));
+for (const route of new Set(staticPaths.map(toPublicUrlPath))) {
+  const file = route.slice(1) + (route.endsWith('/') ? 'index.html' : '.html');
+  checkPage(file, route);
+  const dynamic = ['/', '/boardview/', '/boardview/directory'].includes(route);
+  addEntry(route, newest(pageDay(file), dynamic && latestBoard));
+}
+const staticCount = entries.size;
+
+function addCompanies(section, records) {
+  const template = section + '/company.html';
+  checkPage(template);
+  const groups = new Map();
+  for (const record of records) {
+    const brand = record.brand.trim();
+    const key = brand.toLowerCase();
+    if (!brand || !record.file) throw Error('Empty company record: ' + section);
+    const day = section === 'boardview' ? listingDate(record) : recordDay(record);
+    const group = groups.get(key) || {brand, day: pageDay(template)};
+    if (day && (!group.day || day > group.day)) group.day = day;
+    groups.set(key, group);
+  }
+  for (const {brand, day} of [...groups.values()].sort((a,b) => a.brand.localeCompare(b.brand,'en'))) {
+    addEntry('/' + section + '/company?brand=' + encodeURIComponent(brand), day);
+  }
+  return groups.size;
+}
+const boardCompanies = addCompanies('boardview', homeBoards);
+const biosCompanies = addCompanies('bios', biosRecords);
+for (const route of boardPaths) addEntry(route, boardDates.get(route));
+
+const links = [...listing.seen];
+if (links.length !== boardPaths.length || new Set(links).size !== links.length ||
+    links.some(route => !entries.has(route))) throw Error('BoardView directory/sitemap mismatch');
+
+const urls = [...entries.keys()];
+const sitemap = [
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+  ...urls.map((urlPath) => `  <url><loc>${escapeXml(site + urlPath)}</loc><lastmod>${entries.get(urlPath)}</lastmod></url>`),
+  '</urlset>',
+  '',
+].join('\n');
+if (urls.length > 50000 || Buffer.byteLength(sitemap) > 52428800) throw Error('Split the sitemap before deploying');
+writeBuildOutput(sitemapOutput, sitemap);
+console.log('Sitemap audit', { staticCount, boardCompanies, biosCompanies, boards: boardPaths.length,
+  dates: new Set(entries.values()).size, bytes: Buffer.byteLength(sitemap),
+  sha256: createHash('sha256').update(sitemap).digest('hex') });
+
 console.log(`Static sitemap built: ${urls.length} URL(s)`);
-console.log(`Static BoardView directory built: ${directoryItems.length} file link(s)`);
+console.log(`Static BoardView directory built: ${boardPaths.length} file link(s)`);
 console.log(`Homepage summary built for ${homeBoards.length} BoardView record(s)`);
 console.log(sitemapOutput);
 console.log(directoryOutput);

@@ -17,7 +17,8 @@ import { archiveStem, indexSearchFields, prepareQuery, rankSearchFields } from '
   const resultsTitle=byId('biosResultsTitle');
   const nfmt=new Intl.NumberFormat('ar-LB');
   const { compare }=new Intl.Collator('en',{sensitivity:'base'});
-  const PAGE_SIZE=24;
+  const PAGE_SIZE=100;
+  const listing=byId('catalogPage');
   let page=1;
   let records=[];
   let searchIndex=new Map();
@@ -104,6 +105,16 @@ import { archiveStem, indexSearchFields, prepareQuery, rankSearchFields } from '
     add('التالي',page+1,false,page===pages);
   }
   function render(){
+    const filters=!!(search.value.trim()||brandSelect?.value);
+    if(listing?.childElementCount){
+      listing.hidden=filters;
+      if(!filters && companyMode){
+        results.replaceChildren();
+        pager.hidden=true;
+        countEl.textContent='عدد ملفات الشركة '+byId('biosCompanyTotal').textContent;
+        return;
+      }
+    }
     const active=activeSearch();
     if(companies)companies.hidden=active;
     if(companiesTitle)companiesTitle.hidden=active;
@@ -181,6 +192,7 @@ import { archiveStem, indexSearchFields, prepareQuery, rankSearchFields } from '
       }
     }catch(err){
       countEl.textContent='تعذر تحميل فهرس BIOS';
+      if(listing?.childElementCount){listing.hidden=false;return;}
       empty('تعذر تحميل /data/bios.json. تأكد من إنشاء الفهرس ثم حدّث الصفحة.');
       console.error('BIOS catalog:',err);
     }

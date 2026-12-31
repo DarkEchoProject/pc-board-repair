@@ -1,3 +1,4 @@
+import { buildNavigation } from "./catalog-pages.mjs";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { normalizeBiosCatalog, groupBiosCompanies } from "../public/bios/catalog-data.js";
@@ -91,6 +92,7 @@ const biosRecords = readBuildCatalog(new URL("bios.json", dataDir), normalizeBio
 const imageFiles = new Set(fs.readdirSync(new URL("../public/images/", import.meta.url), { withFileTypes: true }).filter(e => e.isFile()).map(e => e.name));
 const approved = JSON.parse(fs.readFileSync(new URL("./board-reference-approved.json", import.meta.url), "utf8"));
 const references = buildBoardReferences(boards, biosRecords, { imageFiles, approved });
+buildNavigation(boards, biosRecords, references);
 // Build small detail assets so cold Worker requests do not parse and rank the full catalog.
 for (const [bucket, records] of buildBoardDetails(boards, largeBoards, { references }).entries()) {
   const filename = bucket.toString(16).padStart(2, "0") + ".json";
@@ -126,7 +128,7 @@ const bios = summarizeCompanies(biosRecords, item => ({
   href: item.download_url,
 }));
 
-const source = `export const companies = {
+const source = `export const catalogSizes = { boardview: ${boards.length}, bios: ${biosRecords.length} };\nexport const companies = {
   boardview: new Map(${JSON.stringify([...boardview])}),
   bios: new Map(${JSON.stringify([...bios])}),
 };\n`;

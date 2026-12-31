@@ -256,7 +256,7 @@
 <footer><div class="footerLinks"><a href="/community">غرفة الصيانة</a><a href="/about">من نحن</a><a href="/contact">اتصل بنا</a><a href="/privacy">سياسة الخصوصية</a><a href="/terms">شروط الاستخدام</a><a href="/disclaimer">إخلاء المسؤولية</a><a href="/copyright">حقوق النشر</a></div><div>© 2026 PC Board Repair</div></footer>
 <script type="module">
 import { boardPath as detailHref, fileKey, fetchBoardCatalog, normalizeSearchText, compactSearchText } from "/board-catalog.js?v=20261119-1";
-let boards=null;let page=1;const PAGE_SIZE=24;
+let boards=null;let page=1;const PAGE_SIZE=100;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 function cleanNote(v){return v&&!/^Imported automatically/i.test(v)?v:''}
 function card(b){const meta=[b.type,b.board,b.revision,b.platform,cleanNote(b.note)].filter(Boolean).map(esc).join(' • ');const detail=detailHref(b);const image=b.image?`<a class="boardImageLink" href="${detail}"><img class="boardImage" loading="lazy" src="../images/${encodeURIComponent(b.image)}" alt="${esc('لوحة '+b.brand+' '+b.model)}"></a>`:`<a class="boardPlaceholder boardPlaceholderLink" href="${detail}">🧩<span>فتح صفحة الملف</span></a>`;return `<article class="boardCard">${image}<div class="boardInfo"><div class="brandTag">${esc(b.brand)}</div><h2><a class="boardTitleLink" href="${detail}">${esc(b.model)}</a></h2><p class="fileMeta">${meta}</p><div class="boardActions"><a class="btn" href="${detail}">📄 تفاصيل الملف</a><a class="imageBtn downloadTrack" data-brand="${esc(b.brand)}" data-model="${esc(b.model)}" href="/download/${fileKey(b.file)}" download>⬇️ تحميل مباشر</a></div></div></article>`}

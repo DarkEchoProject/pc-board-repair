@@ -3,7 +3,7 @@ import { boardCard, boardPath, fileKey, normalizeBoards } from "./board-catalog.
 import { renderBoardPage } from "./board-reference-page.js";
 import { SiteStats, statsIdentity, verifiedBiosKey } from "./site-stats.js";
 import { backupPage } from "./backup.js";
-import { lookupBoardDetail } from "./board-details.js";
+import { lookupBoardDetail, readBoardDetail } from "./board-details.js";
 
 const GA_ID = "G-G13T8YNG71";
 const SITE = "https://pcbrlab.com";
@@ -57,10 +57,20 @@ async function includeTopBoards(response, env) {
     if (!keys.size) return response;
 
     const cards = new Map();
-    for (const board of await getBoards(env)) {
-      const key = fileKey(board.file);
-      if (keys.delete(key)) cards.set(key, boardCard(board));
-      if (!keys.size) break;
+    // The home ranking only needs six small detail shards, not the full catalog.
+    if (keys.size === 6) {
+      await Promise.all([...keys].map(async key => {
+        const record = await readBoardDetail(env.ASSETS, key);
+        if (record?.board && fileKey(record.board.file) === key) {
+          cards.set(key, boardCard(record.board));
+        }
+      }));
+    } else {
+      for (const board of await getBoards(env)) {
+        const key = fileKey(board.file);
+        if (keys.delete(key)) cards.set(key, boardCard(board));
+        if (!keys.size) break;
+      }
     }
 
     return json({
