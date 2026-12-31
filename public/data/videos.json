@@ -64,5 +64,39 @@
     "category": "component-testing",
     "youtube_url": "https://www.youtube.com/watch?v=S_fd3NaecIA",
     "published_at": "2026-10-14"
+  },
+  {
+    "id": "YtzmzMmx-Rg",
+    "kind": "video",
+    "order": 13,
+    "title_ar": "تغيير شريحة BIOS على المذربورد | لحام دقيق خطوة بخطوة",
+    "title_en": "Motherboard BIOS chip replacement | Precision soldering step by step",
+    "description_ar": "تطبيق عملي لتغيير شريحة BIOS باستخدام أدوات اللحام الدقيقة. راجع تطابق الشريحة والملف قبل العمل.",
+    "description_en": "A workshop demonstration of BIOS chip replacement using precision soldering tools. Verify chip and file compatibility before work.",
+    "category": "bios",
+    "youtube_url": "https://www.youtube.com/watch?v=YtzmzMmx-Rg",
+    "published_at": "2026-12-29"
+  },
+  {
+    "id": "K7ncaP4TlSc",
+    "order": 14,
+    "title_ar": "وين الرجل الأولى على شريحة البيوس؟",
+    "title_en": "Where is pin 1 on a BIOS chip?",
+    "description_ar": "لقطة توضح علامة الرجل الأولى على الشريحة واتجاه تركيبها.",
+    "description_en": "A workshop clip showing the pin-1 marking and chip orientation.",
+    "category": "bios",
+    "youtube_url": "https://www.youtube.com/watch?v=K7ncaP4TlSc",
+    "published_at": "2026-12-30"
+  },
+  {
+    "id": "H9yD48BX4FA",
+    "order": 15,
+    "title_ar": "ليش لابتوب EVOLVE 3 يعيد التشغيل عند الشعار؟",
+    "title_en": "Why does the EVOLVE 3 laptop restart at its logo?",
+    "description_ar": "مثال من الورشة عن إعادة التشغيل المتكرر عند ظهور الشعار.",
+    "description_en": "A workshop example of repeated restarting at the startup logo.",
+    "category": "restart",
+    "youtube_url": "https://www.youtube.com/watch?v=H9yD48BX4FA",
+    "published_at": "2026-12-27"
   }
 ]
