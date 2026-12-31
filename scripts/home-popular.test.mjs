@@ -85,25 +85,22 @@ test("HTMLRewriter preserves the static directory link on failure", () => {
   assert.equal(attrs["data-ranking"], "directory");
 });
 
-test("preview outage switches never affect production or overwrite a good ranking", async () => {
+test("homepage dispatch uses live bindings and a single cache entry across query strings", async () => {
   const { homepageRanking } = await import("../src/home-popular.js");
   const entries = new Map();
   const cache = { match: k => entries.get(k)?.clone(), put: (k,v) => entries.set(k,v) };
   const ctx = { waitUntil() {} };
-  const env = { HOME_RANKING_SAMPLE: "preview" };
+  const env = { CHAT_ROOM: {} };
   let calls = 0;
-  const router = { fetch(req, bindings) {
+  const router = { fetch(req, bindings, context) {
     calls++;
-    assert.equal(!!bindings.homeSample, new URL(req.url).hostname.endsWith(".workers.dev"));
+    assert.equal(bindings, env);
+    assert.equal(context, ctx);
+    assert.equal(req.url, "https://pcbrlab.com/api/stats/top?limit=6&include=boards");
     return healthy();
   } };
-  const open = u => homepageRanking(new URL(u), env, ctx, router, cache);
-  const preview = "https://example.workers.dev/";
-  assert.equal((await open(preview)).source, "fresh");
-  assert.equal((await open(preview + "?ranking-test=offline")).source, "stale");
-  assert.equal((await open(preview + "?ranking-test=cold")).source, "directory");
-  assert.equal((await open(preview)).source, "hit");
+  const open = path => homepageRanking(new URL(path, url), env, ctx, router, cache);
+  assert.equal((await open("/")).source, "fresh");
+  assert.equal((await open("/?utm_source=search")).source, "hit");
   assert.equal(calls, 1);
-  assert.equal((await open("https://pcbrlab.com/?ranking-test=cold")).source, "fresh");
-  assert.equal(calls, 2);
 });
