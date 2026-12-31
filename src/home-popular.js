@@ -40,7 +40,7 @@ export async function homeRanking(url, ctx, internal, cache = caches.default, ti
       }, timeout);
     });
     const request = new Request(url.origin + endpoint,
-      { signal: controller.signal, redirect: "error" });
+      { signal: controller.signal, redirect: "manual" });
     const load = async () => {
       if (simulation) throw new Error("Simulated preview outage");
       const response = await internal(request);

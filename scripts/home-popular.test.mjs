@@ -39,6 +39,7 @@ test("only the internal top URL is requested and the cache lasts 3600 seconds", 
     calls++;
     assert.equal(req.url, "https://pcbrlab.com/api/stats/top?limit=6&include=boards");
     assert.equal(req.headers.has("cookie"), false);
+    assert.equal(req.redirect, "manual");
     return healthy();
   };
   const first = await f.get(load);
