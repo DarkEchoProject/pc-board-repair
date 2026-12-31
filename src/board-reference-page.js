@@ -109,7 +109,10 @@ function fileLinks(reference) {
   const links = reference.fileLinks.map(item => '<li><a href="' + esc(item.path) + '"><bdi>' +
     esc(item.title) + '</bdi></a></li>').join("");
   return '<section class="bvr-panel" id="related-files">' +
-    sectionTitle("link","ملفات ذات صلة","Related files") + '<ul class="bvr-link-list">' + links + '</ul></section>';
+    (reference.unclassifiedLinks ? sectionTitle("link","ملفات أخرى من القسم غير المصنّف","Other uncategorized files") :
+      sectionTitle("link","ملفات ذات صلة","Related files")) +
+    '<ul class="bvr-link-list">' + links + '</ul><p class="bvr-muted">' +
+    label("روابط للتصفّح. تحقّق من رقم اللوحة والمراجعة قبل استخدام الملف.","Check board number and revision before use.") + '</p></section>';
 }
 export function renderBoardPage(board, reference = {}, suggestions = []) {
   const display = boardDisplayIdentity(board), priority = priorityBoardPages.get(board.file);
@@ -164,8 +167,8 @@ export function renderBoardPage(board, reference = {}, suggestions = []) {
     '</a><a href="/boardview/">BoardView</a><a href="/bios/">BIOS</a><a href="/community">' + label("غرفة الصيانة","Repair room") +
     '</a><a href="/contact">' + label("اتصل بنا","Contact") + '</a></nav>' +
     '<div class="languageBox bvr-language"><label><span class="bvr-sr">Language</span><select class="languageSelect" aria-label="اللغة / Language"><option value="ar">العربية</option><option value="en">English</option></select></label></div></header>' +
-    '<main class="wrap bvr-wrap"><div class="crumb bvr-crumb"><a href="/">' + label("الرئيسية","Home") + '</a><span>←</span><a href="' + esc(brandPath) + '">' + esc(display.brand) + '</a><span>←</span><bdi aria-current="page">' +
-    esc(heading) + '</bdi></div><article class="bvr-hero' + (photo ? " bvr-has-photo" : "") + '"><div class="bvr-hero-copy">' +
+    '<main class="wrap bvr-wrap"><div class="crumb bvr-crumb"><a href="/">' + label("الرئيسية","Home") + '</a><span>←</span><a href="' + esc(brandPath) + '">' + esc(display.brand) + '</a><span>←</span><a aria-current="page" href="' + esc(boardPath(board)) + '"><bdi>' +
+    esc(heading) + '</bdi></a></div><article class="bvr-hero' + (photo ? " bvr-has-photo" : "") + '"><div class="bvr-hero-copy">' +
     '<div class="bvr-kicker">BoardView</div><span class="brandTag"><bdi>' + esc(display.brand) + '</bdi></span>' +
     '<h1><bdi>' + esc(heading) + '</bdi></h1><p class="bvr-muted">' +
     label("مرجع ملف اللوحة وبياناته الفنية وروابطه المرتبطة.","Board file reference, technical details and related links.") +

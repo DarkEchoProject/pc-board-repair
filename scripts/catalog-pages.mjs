@@ -69,12 +69,20 @@ export function buildPages(section, rows, brand = "", targets = new Map()) {
 const mentions = b => {
   const text = [b.brand,b.model,b.board,b.file].join(" ").toUpperCase();
   const tags = new Set();
-  for (const v of ["HUAQIN","TONGFANG","QUANTA","NVIDIA","PANASONIC","FUJITSU","INVENTEC","FOXCONN","HUAWEI","BIOSTAR","MICROSOFT","INTEL","GEFORCE","H61M","ODM"]) {
+  for (const v of ["HUAQIN","TONGFANG","QUANTA","NVIDIA","PANASONIC","FUJITSU","INVENTEC","FOXCONN","HUAWEI","BIOSTAR","MICROSOFT","INTEL","GEFORCE","H61M","ODM","HSW"]) {
     if (new RegExp("\\b"+v+"\\b").test(text)) tags.add(v);
   }
   if (/\bGEFORCE\b/.test(text)) tags.add("NVIDIA");
   return tags;
 };
+function navigationTokens(board) {
+  const tags = family(label(board));
+  const name = label(board).toUpperCase();
+  for (const part of name.match(/[A-Z]+[0-9]+|[A-Z]{3,}/g) || []) {
+    if (!["BOARDVIEW","BRD","CAD","BDV","REV","BIOS","PDF","VIEW","MAIN","BOARD","SCH","SCHEMATIC"].includes(part)) tags.add(part);
+  }
+  return tags;
+}
 const family = value => new Set(String(value).toUpperCase().match(/[A-Z0-9]*\d[A-Z0-9]*/g)?.filter(t=>t.length>=4 && !/^\d{4}$/.test(t)) || []);
 function pickBios(rows, targets, name, exclude) {
   const tokens = family(name);
@@ -103,7 +111,7 @@ function enrichModels(groups, targets, boards) {
     data.breadcrumb = trail;
     const script = '<script type="application/ld+json">'+JSON.stringify(data).replace(/</g,"\\u003c")+'</script>';
     html = doc ? html.replace(schema,()=>script) : html.replace("</head>",()=>script+"</head>");
-    html = html.replace(/<div class="crumb">.*?<\/div>/,()=>`<div class="crumb"><a href="/">الرئيسية</a> ← <a href="${esc(company)}">${esc(brand)}</a> ← <bdi aria-current="page">${esc(name)}</bdi></div>`);
+    html = html.replace(/<div class="crumb">.*?<\/div>/,()=>`<div class="crumb"><a href="/">الرئيسية</a> ← <a href="${esc(company)}">${esc(brand)}</a> ← <a aria-current="page" href="${esc(new URL(canonical).pathname)}"><bdi>${esc(name)}</bdi></a></div>`);
     html = html.replace(/<!-- related:start -->[\s\S]*?<!-- related:end -->/g,"");
     const excluded = new Set([...html.matchAll(/[a-f0-9]{64}/gi)].map(m=>m[0].toLowerCase()));
     const related = pickBios((groups.get(key)||[]).filter(b=>!intel || !/TC0048P/i.test(b.file)),targets,name,excluded);
@@ -134,11 +142,11 @@ export function buildNavigation(boards,bios,references) {
   const sparse = [];
   for (const group of grouped.values()) {
     group.sort(order);
-    const pool = group.map(b=>({path:boardPath(boardsByFile.get(b.file)),title:label(b),tokens:family(label(b))}));
+    const pool = group.map(b=>({path:boardPath(boardsByFile.get(b.file)),title:label(b),tokens:navigationTokens(b),type:b.type}));
     for (const [i,b] of group.entries()) {
       const ref = references.get(fileKey(b.file));
       const tokens = pool[i].tokens;
-      const ranked = pool.map((row,j)=>({row,j,score:[...tokens].filter(t=>row.tokens.has(t)).length}))
+      const ranked = pool.map((row,j)=>({row,j,score:[...tokens].reduce((sum,t)=>sum+(row.tokens.has(t)?(/\d/.test(t)?5:2):0),0) + Number(row.type===b.type)}))
         .filter(x=>x.j!==i)
         .sort((a,b)=>b.score-a.score || Math.abs(a.j-i)-Math.abs(b.j-i));
       const related = ranked.slice(0,6).map(({row})=>({path:row.path,title:row.title}));
@@ -168,7 +176,9 @@ export function buildNavigation(boards,bios,references) {
       if (related.length>6 || new Set(related.map(r=>r.path)).size!==related.length ||
           related.some(r=>!r.path || r.path===pool[i].path)) throw Error("Invalid related links: "+b.file);
       ref.fileLinks = related;
+      if (b.brand === "Other") ref.unclassifiedLinks = true;
     }
   }
+  if (targets.size !== bios.length) throw Error("BIOS listing count mismatch");
   console.log("Navigation built", { bios:targets.size, boards:boards.length, sparse });
 }
