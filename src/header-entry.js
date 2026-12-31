@@ -17,16 +17,32 @@ class HeaderUiHead {
     if (this.showAdSpaces) {
       if (this.isBiosPage) element.append('<script src="/bios-download-stats.js?v=20261119-1" defer></script>', { html: true });
       element.append('<script src="/site-notice.js?v=20261118-1" defer></script>', { html: true });
-      element.append('<link rel="stylesheet" href="/site-ads.css?v=20261117-4"><script src="/site-ads.js?v=20261210-1" defer></script>', { html: true });
+      element.append('<link rel="stylesheet" href="/site-ads.css?v=20261231-2"><script src="/site-ads.js?v=20261210-1" defer></script>', { html: true });
     }
     element.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"d776a04c82684fbaa3c8e9f78d77cb26"}\'></script>', { html: true });
   }
 }
 
-function adSpacesMarkup(shape, slotIds, className = "") {
-  const slots = slotIds.map(id =>
-    `<div class="pcbrAdSlot pcbrAdSlot--${shape}" data-ad-slot="${id}"><span>أعلن هنا</span></div>`
-  ).join("");
+function biosAffiliateMarkup() {
+  const href = "https://rzekl.com/g/1e8d114494625535cb9916525dc3e8/?ulp=https%3A%2F%2Far.aliexpress.com%2Fitem%2F32951973665.html%3Fspm%3Da2g0o.productlist.main.2.2b806c86km8mxK%26algo_pvid%3D7be5bda2-bc82-4f77-b908-5b9a06e13520%26algo_exp_id%3D7be5bda2-bc82-4f77-b908-5b9a06e13520-35%26pdp_ext_f%3D%257B%2522order%2522%253A%2522661%2522%252C%2522eval%2522%253A%25221%2522%252C%2522fromPage%2522%253A%2522search%2522%257D%26pdp_npi%3D6%2540dis%2521LBP%25215157526.38%25214570080.10%2521%2521%2521381.78%2521338.30%2521%25402141396c17986719629284595e0fb6%252112000030522016506%2521sea%2521LB%2521899997372%2521ACX%25211%25210%2521n_tag%253A-29919%253Bd%253Ab7fea21c%253Bm03_new_user%253A-29894%253BpisId%253A5000000218634689%26curPageLogUid%3D0X5Xct3qYrcw%26utparam-url%3Dscene%253Asearch%257Cquery_from%253A%257Cx_object_id%253A32951973665%257C_p_origin_prod%253A%26gatewayAdapt%3Dusa2ara4itemAdapt";
+  return `<div class="pcbrAffiliateAd">
+    <img class="pcbrAffiliateAd__photo" src="/images/affiliate/xgecu-t48.webp" alt="XGecu T48 Programmer" width="220" height="220" loading="lazy" decoding="async">
+    <div class="pcbrAffiliateAd__copy">
+      <small class="pcbrAffiliateAd__ar">إعلان بالعمولة — قد نحصل على عمولة عند الشراء</small>
+      <small class="pcbrAffiliateAd__en">Affiliate ad — we may earn a commission on purchases</small>
+      <strong dir="ltr">XGecu T48 Programmer</strong>
+      <p class="pcbrAffiliateAd__ar">مبرمج شرائح BIOS — تحقق من توافق الشريحة وخيارات الشحن.</p>
+      <p class="pcbrAffiliateAd__en">BIOS chip programmer — check chip compatibility and shipping options.</p>
+    </div>
+    <a class="pcbrAffiliateAd__link" href="${href}" target="_blank" rel="sponsored noopener noreferrer"><b class="pcbrAffiliateAd__ar">عرض على AliExpress</b><b class="pcbrAffiliateAd__en">View on AliExpress</b></a>
+  </div>`;
+}
+
+function adSpacesMarkup(shape, slotIds, className = "", biosAffiliate = false) {
+  const slots = slotIds.map(id => {
+    const affiliate = biosAffiliate && id === "content-banner";
+    return `<div class="pcbrAdSlot pcbrAdSlot--${shape}${affiliate ? " pcbrAdSlot--affiliate" : ""}" data-ad-slot="${id}">${affiliate ? biosAffiliateMarkup() : "<span>أعلن هنا</span>"}</div>`;
+  }).join("");
   return `<aside class="pcbrAdSpaces ${className}" aria-label="مساحات إعلانية">${slots}</aside>`;
 }
 
@@ -46,9 +62,10 @@ class TitleAdSpaces {
 }
 
 class PageAdSpaces {
-  constructor(isHomePage, isBoardReference = false) {
+  constructor(isHomePage, isBoardReference = false, isBiosPage = false) {
     this.isHomePage = isHomePage;
     this.isBoardReference = isBoardReference;
+    this.isBiosPage = isBiosPage;
   }
 
   element(element) {
@@ -60,7 +77,7 @@ class PageAdSpaces {
     const referenceSlots = this.isBoardReference
       ? adSpacesMarkup("square", ["top-square-1", "top-square-2"], "pcbrAdSpaces--pair pcbrAdSpaces--reference")
       : "";
-    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className), { html: true });
+    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, this.isBiosPage), { html: true });
   }
 }
 
@@ -108,7 +125,7 @@ function withHeaderUi(response, url) {
       rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true));
       rewriter.on("h1", new TitleAdSpaces(titleAdSpaces));
     }
-    rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference));
+    rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference, /^\/bios(?:\/|$)/i.test(url.pathname)));
   }
   const transformed = rewriter.transform(response);
   if (!showAdSpaces) return transformed;
