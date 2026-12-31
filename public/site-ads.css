@@ -151,3 +151,18 @@ html:lang(en) .pcbrAffiliateAd .pcbrAffiliateAd__en { display: revert; }
 @media (max-width: 480px) {
   .pcbrAffiliateAd__link { width: 100%; box-sizing: border-box; }
 }
+
+/* Product photo from the linked AliExpress seller listing (item 32951973665). */
+.pcbrAffiliateAd__photo {
+  width: clamp(84px, 15vw, 120px);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  background: #fff;
+}
+@media (max-width: 480px) {
+  .pcbrAffiliateAd { gap: 10px; }
+  .pcbrAffiliateAd__copy { flex-basis: 0; min-width: 140px; }
+}
