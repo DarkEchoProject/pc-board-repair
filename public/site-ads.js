@@ -3,6 +3,7 @@
   if (!main || !document.querySelector('[data-ad-slot="top-square-1"]')) return;
 
   const isHomePage = location.pathname === "/" || location.pathname === "/index.html";
+  const isBoardviewPage = /^\/boardview(?:\/index\.html|\/)?$/i.test(location.pathname);
   const sectionSelector = [
     "section:not(.chatShell)", "article", "h2", "details",
     ".downloadBox", ".boardStats", ".biosStats", ".diagGrid",
@@ -10,12 +11,15 @@
     ...(isHomePage ? [".warn"] : []),
   ].join(",");
   let scheduled = false;
-  const homeOffers = isHomePage
+  const pageOffers = isHomePage
     ? [
       ...["home-square-1", "home-square-2"].map(id => main.querySelector(`[data-ad-slot="${id}"] .pcbrAffiliateAd`)),
       ...Array.from(main.querySelector("#pcbrHomeInlineOffers")?.content.querySelectorAll(".pcbrAffiliateAd") || []),
     ]
-    : [];
+    : isBoardviewPage
+      ? Array.from(main.querySelector("#pcbrBoardviewInlineOffers")?.content.querySelectorAll(".pcbrAffiliateAd") || [])
+      : [];
+  const offers = pageOffers.filter(Boolean);
 
   function updateSpaces() {
     scheduled = false;
@@ -30,7 +34,8 @@
     sections.slice(1).forEach((section, index) => {
       const key = section.id || `section-${index + 2}`;
       let space = existing.get(key);
-      if (!space || space.hasAttribute("data-ad-placeholder")) {
+      if (!space || space.hasAttribute("data-ad-placeholder") ||
+          (offers.length && !space.querySelector(".pcbrAffiliateAd"))) {
         const english = document.documentElement.lang === "en";
         space ??= document.createElement("aside");
         space.removeAttribute("data-ad-placeholder");
@@ -43,7 +48,7 @@
         slot.dataset.adSlot = `content-inline-${key}`;
         const label = document.createElement("span");
         label.textContent = english ? "Advertise here" : "أعلن هنا";
-        const offer = homeOffers[index];
+        const offer = offers.length ? offers[index % offers.length] : null;
         if (offer) {
           slot.classList.add("pcbrAdSlot--affiliate", "pcbrAdSlot--hot-banner");
           slot.append(offer.cloneNode(true));

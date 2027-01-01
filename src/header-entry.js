@@ -18,7 +18,7 @@ class HeaderUiHead {
     if (this.showAdSpaces) {
       if (this.isBiosPage) element.append('<script src="/bios-download-stats.js?v=20261119-1" defer></script>', { html: true });
       element.append('<script src="/site-notice.js?v=20261118-1" defer></script>', { html: true });
-      element.append('<link rel="stylesheet" href="/site-ads.css?v=20270101-1"><script src="/site-ads.js?v=20270101-2" defer></script>', { html: true });
+      element.append('<link rel="stylesheet" href="/site-ads.css?v=20270101-1"><script src="/site-ads.js?v=20270101-3" defer></script>', { html: true });
     }
     element.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"d776a04c82684fbaa3c8e9f78d77cb26"}\'></script>', { html: true });
   }
@@ -125,6 +125,20 @@ const HOME_INLINE_OFFERS = [
   }
 ];
 
+// Reuse seller-verified offers in the BoardView landing page only.
+const BOARDVIEW_AFFILIATE_OFFERS = {
+  "top-square-1": HOME_INLINE_OFFERS[1], // LC1020E
+  "top-square-2": HOME_INLINE_OFFERS[3], // LCR-P1
+  "content-banner": HOME_INLINE_OFFERS[0], // 1013D
+};
+const BOARDVIEW_INLINE_OFFERS = [
+  HOME_AFFILIATE_OFFERS["home-square-1"], // Thermal imager
+  HOME_AFFILIATE_OFFERS["home-square-2"], // DSO-152
+  HOME_INLINE_OFFERS[2], // DWS-200
+  HOME_INLINE_OFFERS[5], // DMT-99
+  HOME_INLINE_OFFERS[4], // SWM-40 (additional visible sections)
+];
+
 function homeAffiliateMarkup(offer) {
   return `<div class="pcbrAffiliateAd">
     <img class="pcbrAffiliateAd__photo" src="/images/affiliate/${offer.image}" alt="${offer.title}" width="${offer.size}" height="${offer.size}" decoding="async">
@@ -139,38 +153,40 @@ function homeAffiliateMarkup(offer) {
   </div>`;
 }
 
-function adSpacesMarkup(shape, slotIds, className = "", biosAffiliate = false, homeAffiliate = false) {
+function adSpacesMarkup(shape, slotIds, className = "", biosAffiliate = false, homeAffiliate = false, boardviewAffiliate = false) {
   const slots = slotIds.map(id => {
-    const homeOffer = homeAffiliate ? HOME_AFFILIATE_OFFERS[id] : null;
+    const homeOffer = homeAffiliate ? HOME_AFFILIATE_OFFERS[id] : boardviewAffiliate ? BOARDVIEW_AFFILIATE_OFFERS[id] : null;
     const biosOffer = biosAffiliate && id === "top-square-1";
     const affiliate = homeOffer || biosOffer;
     const markup = homeOffer ? homeAffiliateMarkup(homeOffer) : biosOffer ? biosAffiliateMarkup() : "<span>أعلن هنا</span>";
-    return `<div class="pcbrAdSlot pcbrAdSlot--${shape}${affiliate ? " pcbrAdSlot--affiliate" : ""}" data-ad-slot="${id}">${markup}</div>`;
+    return `<div class="pcbrAdSlot pcbrAdSlot--${shape}${affiliate ? " pcbrAdSlot--affiliate" : ""}${affiliate && shape === "banner" ? " pcbrAdSlot--hot-banner" : ""}" data-ad-slot="${id}">${markup}</div>`;
   }).join("");
   return `<aside class="pcbrAdSpaces ${className}" aria-label="مساحات إعلانية">${slots}</aside>`;
 }
 
 class TitleAdSpaces {
-  constructor(state, isImage = false, isBiosPage = false, isHomePage = false) {
+  constructor(state, isImage = false, isBiosPage = false, isHomePage = false, isBoardviewPage = false) {
     this.state = state;
     this.isImage = isImage;
     this.isBiosPage = isBiosPage;
     this.isHomePage = isHomePage;
+    this.isBoardviewPage = isBoardviewPage;
   }
 
   element(element) {
     if (this.state.inserted) return;
     this.state.inserted = true;
     const kind = this.isImage ? "image" : "title";
-    element.before(`<div class="pcbrTitleAds pcbrTitleAds--${kind}${this.isHomePage ? " pcbrTitleAds--home-affiliate" : this.isBiosPage ? " pcbrTitleAds--affiliate" : ""}">${adSpacesMarkup("square", ["top-square-1"], "pcbrAdSpaces--top", this.isBiosPage, this.isHomePage)}<div class="pcbrTitleAds__center">`, { html: true });
-    element.after(`</div>${adSpacesMarkup("square", ["top-square-2"], "pcbrAdSpaces--top", false, this.isHomePage)}</div>`, { html: true });
+    element.before(`<div class="pcbrTitleAds pcbrTitleAds--${kind}${(this.isHomePage || this.isBoardviewPage) ? " pcbrTitleAds--home-affiliate" : this.isBiosPage ? " pcbrTitleAds--affiliate" : ""}">${adSpacesMarkup("square", ["top-square-1"], "pcbrAdSpaces--top", this.isBiosPage, this.isHomePage, this.isBoardviewPage)}<div class="pcbrTitleAds__center">`, { html: true });
+    element.after(`</div>${adSpacesMarkup("square", ["top-square-2"], "pcbrAdSpaces--top", false, this.isHomePage, this.isBoardviewPage)}</div>`, { html: true });
   }
 }
 
 class PageAdSpaces {
-  constructor(isHomePage, isBoardReference = false) {
+  constructor(isHomePage, isBoardReference = false, isBoardviewPage = false) {
     this.isHomePage = isHomePage;
     this.isBoardReference = isBoardReference;
+    this.isBoardviewPage = isBoardviewPage;
   }
 
   element(element) {
@@ -182,8 +198,12 @@ class PageAdSpaces {
     const referenceSlots = this.isBoardReference
       ? adSpacesMarkup("square", ["top-square-1", "top-square-2"], "pcbrAdSpaces--pair pcbrAdSpaces--reference")
       : "";
-    const homeInlineOffers = this.isHomePage ? `<template id="pcbrHomeInlineOffers">${HOME_INLINE_OFFERS.map(homeAffiliateMarkup).join("")}</template>` : "";
-    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, false, this.isHomePage) + homeInlineOffers, { html: true });
+    const inlineOffers = this.isHomePage
+      ? `<template id="pcbrHomeInlineOffers">${HOME_INLINE_OFFERS.map(homeAffiliateMarkup).join("")}${biosAffiliateMarkup()}</template>`
+      : this.isBoardviewPage
+        ? `<template id="pcbrBoardviewInlineOffers">${BOARDVIEW_INLINE_OFFERS.map(homeAffiliateMarkup).join("")}</template>`
+        : "";
+    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, false, this.isHomePage, this.isBoardviewPage) + inlineOffers, { html: true });
   }
 }
 
@@ -226,14 +246,15 @@ function withHeaderUi(response, url, ranking) {
   if (ranking) injectRanking(rewriter, ranking);
   if (showAdSpaces) {
     const isHomePage = url.pathname === "/" || url.pathname === "/index.html";
+    const isBoardviewPage = /^\/boardview(?:\/index\.html|\/)?$/i.test(url.pathname);
     const titleAdSpaces = { inserted: false };
     const isBiosPage = /^\/bios(?:\/|$)/i.test(url.pathname);
     const isBoardReference = /^\/boardview\/item\//i.test(url.pathname);
     if (!isBoardReference) {
-      rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true, isBiosPage, isHomePage));
-      rewriter.on("h1", new TitleAdSpaces(titleAdSpaces, false, isBiosPage, isHomePage));
+      rewriter.on("img.siteHeroBanner", new TitleAdSpaces(titleAdSpaces, true, isBiosPage, isHomePage, isBoardviewPage));
+      rewriter.on("h1", new TitleAdSpaces(titleAdSpaces, false, isBiosPage, isHomePage, isBoardviewPage));
     }
-    rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference));
+    rewriter.on("main", new PageAdSpaces(isHomePage, isBoardReference, isBoardviewPage));
   }
   const transformed = rewriter.transform(response);
   if (!showAdSpaces) return transformed;
