@@ -80,6 +80,7 @@
     "public/diagnostics/calculators.html": "2026-12-31",
     "public/diagnostics/clock-reset-diagnosis.html": "2026-11-13",
     "public/diagnostics/drive-not-detected.html": "2026-11-11",
+    "public/diagnostics/bios-spi-reflash.html": "2027-01-01",
     "public/diagnostics/index.html": "2027-01-01",
     "public/diagnostics/laptop-3v-5v-always-on.html": "2027-01-01",
     "public/diagnostics/laptop-19v-short.html": "2027-01-01",
