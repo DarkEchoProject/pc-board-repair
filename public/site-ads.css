@@ -254,3 +254,27 @@ html:lang(en) .pcbrAffiliateAd .pcbrAffiliateAd__en { display: revert; }
   .pcbrTitleAds--home-affiliate .pcbrAffiliateAd__link,
   .pcbrTitleAds--home-affiliate .pcbrAffiliateAd__note { grid-column: 1 / -1; }
 }
+
+/* Verified homepage offers: keep the existing section slots and responsive layout. */
+.pcbrAdSpaces--home .pcbrAdSlot--affiliate {
+  max-height: none; aspect-ratio: auto; min-height: 275px;
+  border: 1px solid var(--pcbr-ad-border);
+}
+.pcbrAdSlot--hot-banner {
+  height: auto; min-height: 136px; border: 1px solid var(--pcbr-ad-border);
+}
+.pcbrAdSlot--hot-banner .pcbrAffiliateAd {
+  grid-template-columns: 112px minmax(0, 1fr) minmax(120px, 200px);
+  align-items: center; column-gap: 16px;
+}
+.pcbrAdSlot--hot-banner .pcbrAffiliateAd__photo { grid-row: 1 / span 2; }
+.pcbrAdSlot--hot-banner .pcbrAffiliateAd__note { grid-column: 2 / -1; }
+@media (max-width: 640px) {
+  .pcbrAdSlot--hot-banner .pcbrAffiliateAd {
+    grid-template-columns: minmax(0, 90px) minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .pcbrAdSlot--hot-banner .pcbrAffiliateAd__photo { grid-row: auto; }
+  .pcbrAdSlot--hot-banner .pcbrAffiliateAd__link,
+  .pcbrAdSlot--hot-banner .pcbrAffiliateAd__note { grid-column: 1 / -1; }
+}

@@ -18,7 +18,7 @@ class HeaderUiHead {
     if (this.showAdSpaces) {
       if (this.isBiosPage) element.append('<script src="/bios-download-stats.js?v=20261119-1" defer></script>', { html: true });
       element.append('<script src="/site-notice.js?v=20261118-1" defer></script>', { html: true });
-      element.append('<link rel="stylesheet" href="/site-ads.css?v=20261231-4"><script src="/site-ads.js?v=20261210-1" defer></script>', { html: true });
+      element.append('<link rel="stylesheet" href="/site-ads.css?v=20270101-1"><script src="/site-ads.js?v=20270101-1" defer></script>', { html: true });
     }
     element.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"d776a04c82684fbaa3c8e9f78d77cb26"}\'></script>', { html: true });
   }
@@ -55,7 +55,23 @@ const HOME_AFFILIATE_OFFERS = {
     "ar": "كاوية ذكية محمولة حتى 100 واط، للتحكم بحرارة اللحام وإصلاح المكونات الإلكترونية. تحقق من الملحقات المتاحة.",
     "en": "Portable smart soldering iron rated up to 100 W, with temperature control for electronics repair. Check available accessories.",
     "href": "https://rzekl.com/g/1e8d114494625535cb9916525dc3e8/?subid=home_soldering&ulp=https%3A%2F%2Far.aliexpress.com%2Fitem%2F1005013071611592.html%3Fspm%3Da2g0o.productlist.main.3.68aa59faXFDju2%26algo_pvid%3D0dc66181-4ca4-4ef5-90d0-2d03a25b5d41%26algo_exp_id%3D0dc66181-4ca4-4ef5-90d0-2d03a25b5d41-2%26pdp_ext_f%3D%257B%2522order%2522%253A%2522-1%2522%252C%2522eval%2522%253A%25221%2522%252C%2522fromPage%2522%253A%2522search%2522%257D%26pdp_npi%3D6%2540dis%2521LBP%25214060123.02%25213978920.56%2521%2521%2521300.00%2521294.00%2521%25402102ef5e17987352997378486e10de%252112000060224128172%2521sea%2521LB%2521899997372%2521ACX%25211%25210%2521n_tag%253A-29919%253Bd%253Ab7fea21c%253Bm03_new_user%253A-29894%26curPageLogUid%3DP2b3k1hc4uI6%26utparam-url%3Dscene%253Asearch%257Cquery_from%253A%257Cx_object_id%253A1005013071611592%257C_p_origin_prod%253A"
-  }
+  },
+  "home-square-1": {
+  "title": "Thermal Imager 256×192",
+  "image": "thermal-imager-256.webp",
+  "size": 320,
+  "ar": "افحص توزيع الحرارة على اللوحة وحدّد المناطق الساخنة أثناء التشخيص. تحقّق من خيارات العدسة والشحن.",
+  "en": "Inspect heat distribution and locate hot spots during board diagnostics. Check lens and shipping options.",
+  "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005009612791513.html%253Fpdp_npi%253D6%252540dis%252521USD%252521430.00%252521245.10%252521%252521%252521430.00%252521245.10%252521%252540212a7b8d17987692159441680e0dc5%25252112000049631879607%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+},
+  "home-square-2": {
+  "title": "FNIRSI DSO-152",
+  "image": "fnirsi-dso152.webp",
+  "size": 320,
+  "ar": "أوسيلوسكوب محمول لفحص الإشارات منخفضة التردد في دوائر الصيانة والتعلّم. تحقق من التوفر في بلدك.",
+  "en": "Pocket oscilloscope for low-frequency signals and electronics learning. Check availability in your country.",
+  "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013814840405.html%253Fpdp_npi%253D6%252540dis%252521USD%25252162.76%25252129.50%252521%252521%252521416.19%252521195.61%252521%252540212a7b8d17987561983208886e0d62%25252112000062219891125%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+}
 };
 
 function homeAffiliateMarkup(offer) {
@@ -115,7 +131,7 @@ class PageAdSpaces {
     const referenceSlots = this.isBoardReference
       ? adSpacesMarkup("square", ["top-square-1", "top-square-2"], "pcbrAdSpaces--pair pcbrAdSpaces--reference")
       : "";
-    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className), { html: true });
+    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, false, this.isHomePage), { html: true });
   }
 }
 
