@@ -8,6 +8,9 @@
     ".bootFlow", ".policyBox", ".contactHero", ".chatRules", ".chatIntroBar",
   ].join(",");
   let scheduled = false;
+  const homeOffers = (location.pathname === "/" || location.pathname === "/index.html")
+    ? ["home-square-1", "home-square-2"].map(id => main.querySelector(`[data-ad-slot="${id}"] .pcbrAffiliateAd`))
+    : [];
 
   function updateSpaces() {
     scheduled = false;
@@ -35,7 +38,13 @@
         slot.dataset.adSlot = `content-inline-${key}`;
         const label = document.createElement("span");
         label.textContent = english ? "Advertise here" : "أعلن هنا";
-        slot.append(label);
+        const offer = homeOffers[index];
+        if (offer) {
+          slot.classList.add("pcbrAdSlot--affiliate", "pcbrAdSlot--hot-banner");
+          slot.append(offer.cloneNode(true));
+        } else {
+          slot.append(label);
+        }
         space.replaceChildren(slot);
       }
       if (space.nextElementSibling !== section) main.insertBefore(space, section);
