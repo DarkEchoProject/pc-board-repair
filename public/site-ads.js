@@ -2,14 +2,19 @@
   const main = document.querySelector("main");
   if (!main || !document.querySelector('[data-ad-slot="top-square-1"]')) return;
 
+  const isHomePage = location.pathname === "/" || location.pathname === "/index.html";
   const sectionSelector = [
     "section:not(.chatShell)", "article", "h2", "details",
     ".downloadBox", ".boardStats", ".biosStats", ".diagGrid",
     ".bootFlow", ".policyBox", ".contactHero", ".chatRules", ".chatIntroBar",
+    ...(isHomePage ? [".warn"] : []),
   ].join(",");
   let scheduled = false;
-  const homeOffers = (location.pathname === "/" || location.pathname === "/index.html")
-    ? ["home-square-1", "home-square-2"].map(id => main.querySelector(`[data-ad-slot="${id}"] .pcbrAffiliateAd`))
+  const homeOffers = isHomePage
+    ? [
+      ...["home-square-1", "home-square-2"].map(id => main.querySelector(`[data-ad-slot="${id}"] .pcbrAffiliateAd`)),
+      ...Array.from(main.querySelector("#pcbrHomeInlineOffers")?.content.querySelectorAll(".pcbrAffiliateAd") || []),
+    ]
     : [];
 
   function updateSpaces() {

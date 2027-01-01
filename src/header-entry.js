@@ -18,7 +18,7 @@ class HeaderUiHead {
     if (this.showAdSpaces) {
       if (this.isBiosPage) element.append('<script src="/bios-download-stats.js?v=20261119-1" defer></script>', { html: true });
       element.append('<script src="/site-notice.js?v=20261118-1" defer></script>', { html: true });
-      element.append('<link rel="stylesheet" href="/site-ads.css?v=20270101-1"><script src="/site-ads.js?v=20270101-1" defer></script>', { html: true });
+      element.append('<link rel="stylesheet" href="/site-ads.css?v=20270101-1"><script src="/site-ads.js?v=20270101-2" defer></script>', { html: true });
     }
     element.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token":"d776a04c82684fbaa3c8e9f78d77cb26"}\'></script>', { html: true });
   }
@@ -73,6 +73,57 @@ const HOME_AFFILIATE_OFFERS = {
   "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013814840405.html%253Fpdp_npi%253D6%252540dis%252521USD%25252162.76%25252129.50%252521%252521%252521416.19%252521195.61%252521%252540212a7b8d17987561983208886e0d62%25252112000062219891125%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
 }
 };
+
+const HOME_INLINE_OFFERS = [
+  {
+    "title": "FNIRSI 1013D",
+    "image": "1005008568545884.webp",
+    "size": 220,
+    "ar": "أوسيلوسكوب رقمي بشاشة لمس وقناتين لمتابعة الإشارات وتشخيص الدوائر.",
+    "en": "Dual-channel touchscreen oscilloscope for tracing signals and diagnosing circuits.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005008568545884.html%253Fpdp_npi%253D6%252540dis%252521USD%252521271.44%252521260.58%252521%252521%2525211800.00%2525211728.00%252521%2525402151fd2c17987578090627564e0fc8%25252112000045754724920%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  },
+  {
+    "title": "FNIRSI LC1020E",
+    "image": "1005013803875487.webp",
+    "size": 220,
+    "ar": "جهاز LCR لفحص المحاثات والمكثفات والمقاومات خارج الدائرة.",
+    "en": "Handheld LCR bridge for checking inductors, capacitors and resistors out of circuit.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013803875487.html%253Fpdp_npi%253D6%252540dis%252521USD%252521148.91%25252171.48%252521%252521%252521987.44%252521473.97%252521%252540214114e317987564383165725e0fde%25252112000062224479539%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  },
+  {
+    "title": "FNIRSI DWS-200",
+    "image": "1005007327187617.webp",
+    "size": 220,
+    "ar": "محطة لحام للمكونات الإلكترونية مع تحكم بالحرارة. تحقق من الرؤوس والملحقات.",
+    "en": "Temperature-controlled electronics soldering station. Check tips and accessories.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005007327187617.html%253Fpdp_npi%253D6%252540dis%252521USD%252521216.00%252521103.68%252521%252521%252521216.00%252521103.68%252521%2525402151fce817987721798056673e0d63%25252112000059781791177%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  },
+  {
+    "title": "FNIRSI LCR-P1",
+    "image": "1005013816024146.webp",
+    "size": 220,
+    "ar": "اختبر الترانزستورات والدايودات والمكونات الإلكترونية وتعرّف على أطرافها.",
+    "en": "Test transistors, diodes and electronic components and identify their pins.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013816024146.html%253Fpdp_npi%253D6%252540dis%252521USD%25252165.97%25252160.69%252521%252521%252521437.46%252521402.46%252521%2525400b8ded7b17987563430646968e0d56%25252112000062222881802%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  },
+  {
+    "title": "FNIRSI SWM-40",
+    "image": "1005013826571277.webp",
+    "size": 220,
+    "ar": "جهاز لحام نقطي لأشرطة النيكل في أعمال إصلاح وتجميع البطاريات.",
+    "en": "Spot welder for nickel strips in battery repair and assembly.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013826571277.html%253Fpdp_npi%253D6%252540dis%252521USD%252521105.54%25252197.10%252521%252521%252521699.86%252521643.87%252521%2525402151fd2c17987721684038520e0e5d%25252112000062286621940%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  },
+  {
+    "title": "FNIRSI DMT-99",
+    "image": "1005013750450748.webp",
+    "size": 220,
+    "ar": "ملتيميتر رقمي لقياسات الجهد والمقاومة والاستمرارية في تشخيص البورد.",
+    "en": "Digital multimeter for voltage, resistance and continuity checks during board diagnostics.",
+    "href": "https://ad.admitad.com/g/1e8d114494625535cb9916525dc3e8/?f_id=15830&ulp=https%3A%2F%2Fs.click.aliexpress.com%2Fdeep_link.htm%3Faff_short_key%3D_c3s1yQkJ%26dl_target_url%3Dhttps%253A%252F%252Fwww.aliexpress.com%252Fitem%252F1005013750450748.html%253Fpdp_npi%253D6%252540dis%252521USD%25252157.33%25252141.28%252521%252521%252521380.16%252521273.72%252521%25254021013cc617987620661806015e0df3%25252112000062100870950%252521affd%252521%252521%252521%2525211%2525210%252521%26hot_product%3D1&i=5"
+  }
+];
 
 function homeAffiliateMarkup(offer) {
   return `<div class="pcbrAffiliateAd">
@@ -131,7 +182,8 @@ class PageAdSpaces {
     const referenceSlots = this.isBoardReference
       ? adSpacesMarkup("square", ["top-square-1", "top-square-2"], "pcbrAdSpaces--pair pcbrAdSpaces--reference")
       : "";
-    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, false, this.isHomePage), { html: true });
+    const homeInlineOffers = this.isHomePage ? `<template id="pcbrHomeInlineOffers">${HOME_INLINE_OFFERS.map(homeAffiliateMarkup).join("")}</template>` : "";
+    element.append(referenceSlots + adSpacesMarkup(shape, slotIds, className, false, this.isHomePage) + homeInlineOffers, { html: true });
   }
 }
 
