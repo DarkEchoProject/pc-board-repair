@@ -1,3 +1,4 @@
+import { boardName, extractFacts } from "./file-content.js";
 import { boardPath, fileKey } from "./board-catalog.js";
 
 const correctedFile = "ASUS-X570-Taichi-80-MXBA80-B01-Rev1.05-BDV-.FZ.rar";
@@ -242,9 +243,24 @@ export function buildBoardReferences(boards, bios, { imageFiles = new Set(), app
         revision: String(r.board.revision || ""), path: boardPath(r.board) }));
     const image = typeof board.image === "string" && /^[^/\\]+\.(?:webp|png|jpe?g|avif)$/i.test(board.image) &&
       imageFiles.has(board.image) && !unsuitableImages.has(board.image) && phrase && samePhrase(board.image, phrase) && samePhrase(board.image, norm(display.brand)) ? board.image : "";
-    result.set(key, { image, searchTerm: term, searchBios, related, ...extras });
+    result.set(key, { fileFacts: extractFacts(board), image, searchTerm: term, searchBios, related, ...extras });
   }
   describeVariants(rows, result);
+  // Removing format labels can collapse two otherwise distinct archive names.
+  const byName = new Map();
+  for (const row of rows) {
+    const {display,key,board} = row;
+    const ref = result.get(key);
+    const name = boardName(display,ref,ref.fileFacts)+"|"+extension(board);
+    if (!byName.has(name)) byName.set(name,[]);
+    byName.get(name).push(row);
+  }
+  for (const group of byName.values()) {
+    if (group.length<2) continue;
+    const sizes = group.map(row=>byteCount(row.board));
+    if (sizes.every(Boolean) && new Set(sizes).size===group.length)
+      group.forEach(({key},i)=>{result.get(key).sizeLabel=sizes[i];});
+  }
   addCatalogLinks(rows, result);
   return result;
 }
