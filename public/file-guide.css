@@ -1,0 +1,8 @@
+.file-guide{margin-block:1.4rem;padding:clamp(.85rem,3vw,1.5rem);border:1px solid #8396ad66;border-radius:1rem;line-height:1.85;overflow-wrap:anywhere;min-width:0;grid-column:1/-1}
+.file-guide h2{margin:0 0 .6rem;font-size:1.2rem}
+.file-guide details{border-top:1px solid #8396ad55}
+.file-guide summary{padding-block:.65rem;cursor:pointer;font-weight:650}
+.file-guide summary::marker{color:#179c96}
+.file-guide p{margin:0 0 1rem}
+.file-guides{display:flex;gap:.4rem 1.4rem;flex-wrap:wrap;margin-top:.6rem}
+.file-guides a{color:inherit;text-decoration:underline;text-underline-offset:.28em}

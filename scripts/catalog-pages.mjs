@@ -1,3 +1,4 @@
+import { enrichBiosGuide } from "../src/file-content.js";
 import fs from "node:fs";
 import { boardPath, fileKey } from "../src/board-catalog.js";
 import { boardDisplayIdentity } from "../src/board-reference.js";
@@ -108,6 +109,7 @@ function enrichModels(groups, targets, boards) {
     const schema = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
     const doc = html.match(schema);
     const data = doc ? JSON.parse(doc[1]) : {"@context":"https://schema.org","@type":"WebPage",url:canonical,name};
+    data.name = "تحميل BIOS "+name;
     data.breadcrumb = trail;
     const script = '<script type="application/ld+json">'+JSON.stringify(data).replace(/</g,"\\u003c")+'</script>';
     html = doc ? html.replace(schema,()=>script) : html.replace("</head>",()=>script+"</head>");
@@ -122,7 +124,7 @@ function enrichModels(groups, targets, boards) {
     const links = related.map(b=>`<li><a href="${esc(b.path)}"><bdi>${esc(b.title)}</bdi></a></li>`).join("");
     if (related.length<4) throw Error("Insufficient related BIOS links for " + name);
     html = html.replace("</main>",()=>`<!-- related:start --><section class="sectionBlock" id="related-files"><h2>ملفات أخرى من ${esc(brand)}</h2><ul>${links}</ul><p class="muted">طابق الموديل ورقم اللوحة والمراجعة قبل اختيار أي ملف.</p></section><!-- related:end --></main>`);
-    writeBuildOutput(path,html);
+    writeBuildOutput(path,enrichBiosGuide(html,name,intel));
   }
 }
 
