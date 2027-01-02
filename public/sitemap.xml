@@ -17,7 +17,7 @@
   <url><loc>https://pcbrlab.com/copyright</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pcbrlab.com/content-sources</loc><lastmod>2026-12-21</lastmod></url>
   <url><loc>https://pcbrlab.com/rights-report</loc><lastmod>2026-12-21</lastmod></url>
-  <url><loc>https://pcbrlab.com/diagnostics/</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://pcbrlab.com/diagnostics/</loc><lastmod>2027-01-02</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/no-power</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/no-display</loc><lastmod>2026-11-14</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/restarts-shuts-down</loc><lastmod>2026-11-14</lastmod></url>
@@ -28,8 +28,12 @@
   <url><loc>https://pcbrlab.com/diagnostics/atx-standby-ps-on-pwr-ok</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/bios-chip-diagnosis</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/calculators</loc><lastmod>2026-12-31</lastmod></url>
+  <url><loc>https://pcbrlab.com/diagnostics/bios-spi-reflash</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/clock-reset-diagnosis</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/drive-not-detected</loc><lastmod>2026-11-11</lastmod></url>
+  <url><loc>https://pcbrlab.com/diagnostics/fan-spins-no-display</loc><lastmod>2027-01-02</lastmod></url>
+  <url><loc>https://pcbrlab.com/diagnostics/laptop-19v-short</loc><lastmod>2027-01-01</lastmod></url>
+  <url><loc>https://pcbrlab.com/diagnostics/laptop-3v-5v-always-on</loc><lastmod>2027-01-01</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/laptop-internal-display</loc><lastmod>2026-11-11</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/laptop-not-charging</loc><lastmod>2026-11-13</lastmod></url>
   <url><loc>https://pcbrlab.com/diagnostics/no-boot</loc><lastmod>2026-11-10</lastmod></url>

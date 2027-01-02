@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تشخيص عطل المروحة تعمل ولا توجد صورة (No Display) في اللابتوب والكمبيوتر | PCBRLab</title>
+<meta name="description" content="ميّز بين No Video وNo POST، ثم افحص جهود RAM وPCH وVCORE وVCCSA/VCCGT وإشارة PLT_RST# بالأفوميتر مع جدول تشخيص عملي وأمثلة BoardView.">
+<link rel="canonical" href="https://pcbrlab.com/diagnostics/fan-spins-no-display">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/style.css">
+<style>
+#rail{max-width:860px;margin:auto;padding:1.2rem clamp(1rem,4vw,2.2rem) 3rem;color:#e3ecf8;line-height:1.95;font-size:1.07rem;overflow-wrap:anywhere}
+#rail :is(h1,h2,h3){line-height:1.5;color:#f3f8ff;margin:0 0 .6rem}
+#rail h1{font-size:clamp(1.65rem,4vw,2.55rem)}
+#rail h2{font-size:1.38rem}
+#rail a{color:#87e1ff;text-decoration:underline;text-underline-offset:.22em}
+#rail p{margin:.65rem 0}
+#rail section{padding-block:1.5rem;border-bottom:1px solid #28445e;scroll-margin-top:6rem}
+#rail .lead,#rail aside,#rail figure{background:#10243a;border:1px solid #294b65;border-radius:16px;padding:1.15rem;margin:1rem 0}
+#rail .lead{background:linear-gradient(125deg,#0e2f40,#101d32);padding:clamp(1rem,4vw,2rem)}
+#rail .tag,#rail bdi,#rail strong{color:#7ce4d3}
+#rail aside{border-inline-start:4px solid #f8b96a;color:#ffe2b8}
+#rail .path{display:flex;align-items:center;justify-content:center;gap:.55rem;margin-block:1rem;color:#7ce4d3}
+#rail .path span{background:#08192b;border:1px solid #347986;border-radius:.65rem;text-align:center;flex:1;padding:.65rem .2rem}
+#rail figcaption,#rail small{color:#bfd0e3}
+#rail :is(ol,ul){padding-inline-start:1.4rem}
+#rail li{margin-bottom:.65rem}
+#rail table{border-collapse:collapse;width:100%;font-size:.96em;table-layout:fixed}
+#rail :is(th,td){padding:.6rem;border:1px solid #34506a;vertical-align:top;text-align:start}
+#rail th{background:#173550}
+#rail tr:nth-child(even){background:#102138}
+@media(max-width:560px){#rail .path{flex-direction:column;gap:.2rem}#rail .path span{width:95%}#rail .path i{transform:rotate(-90deg);line-height:1.2}#rail :is(th,td){padding:.35rem}}
+#rail td{unicode-bidi:plaintext}#rail th{overflow-wrap:anywhere}#rail tr td:nth-child(n+2){font-variant-numeric:tabular-nums}
+
+#rail .table-scroll{overflow-x:auto}#rail .table-scroll table{min-width:650px}#rail .table-scroll:focus{outline:2px solid #87e1ff}#rail .steps a{display:inline-block;margin:.2rem .4rem}
+</style>
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Article",
+      "@id": "https://pcbrlab.com/diagnostics/fan-spins-no-display#article",
+      "mainEntityOfPage": "https://pcbrlab.com/diagnostics/fan-spins-no-display",
+      "headline": "تشخيص عطل المروحة تعمل ولا توجد صورة (No Display) في اللابتوب والكمبيوتر",
+      "description": "ميّز بين No Video وNo POST، ثم افحص جهود RAM وPCH وVCORE وVCCSA/VCCGT وإشارة PLT_RST# بالأفوميتر مع جدول تشخيص عملي وأمثلة BoardView.",
+      "inLanguage": "ar",
+      "datePublished": "2027-01-02",
+      "dateModified": "2027-01-02",
+      "author": {
+        "@type": "Organization",
+        "name": "PCBRLab",
+        "url": "https://pcbrlab.com/"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "PCBRLab",
+        "url": "https://pcbrlab.com/"
+      },
+      "hasPart": {
+        "@id": "https://pcbrlab.com/diagnostics/fan-spins-no-display#howto"
+      }
+    },
+    {
+      "@type": "HowTo",
+      "@id": "https://pcbrlab.com/diagnostics/fan-spins-no-display#howto",
+      "name": "تشخيص عطل المروحة تعمل ولا توجد صورة (No Display) في اللابتوب والكمبيوتر",
+      "description": "ميّز بين No Video وNo POST، ثم افحص جهود RAM وPCH وVCORE وVCCSA/VCCGT وإشارة PLT_RST# بالأفوميتر مع جدول تشخيص عملي وأمثلة BoardView.",
+      "inLanguage": "ar",
+      "tool": [
+        {
+          "@type": "HowToTool",
+          "name": "أفوميتر رقمي"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "شاشة خارجية سليمة"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "لوحة مفاتيح USB"
+        },
+        {
+          "@type": "HowToTool",
+          "name": "راسم إشارة عند الحاجة"
+        }
+      ],
+      "step": [
+        {
+          "@type": "HowToStep",
+          "position": 1,
+          "name": "١. ميّز بين غياب الصورة وتوقف POST",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#symptoms",
+          "text": "جرّب شاشة خارجية سليمة ولوحة مفاتيح USB سلكية، وراقب مؤشرات التشخيص. ظهور إعدادات BIOS يثبت وصول الجهاز إلى مرحلة عرض؛ استجابة Caps Lock قرينة لا إثبات قاطع. إذا غابت كل القرائن، انتقل إلى فحص التغذية."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 2,
+          "name": "٢. ثبّت حالة التغذية وتكوين الاختبار",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#standby",
+          "text": "اختبر أقل تكوين مدعوم، ثم سجّل جهود الاستعداد وجهود التشغيل عند نقاط القياس الموثقة. في اللابتوب راجع الدخل و3.3V/5V؛ في المكتبي راجع 5VSB وPS_ON# وPWR_OK دون فتح مزود الطاقة."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 3,
+          "name": "٣. افحص جهود الذاكرة VDD وVTT",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#ram",
+          "text": "حدّد نوع الذاكرة والجهد الاسمي من بيانات اللوحة، ثم قِس VDD/VDDQ وVTT إن كانت الدائرة تستخدمه. تحقّق من دخل المنظم وإشارة التمكين وPGOOD، وجرّب وحدة ذاكرة سليمة متوافقة."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 4,
+          "name": "٤. افحص تغذية PCH أو المنصة المدمجة",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#pch",
+          "text": "حدّد خطوط تغذية الشيبست وفق المخطط؛ قِس الخرج والدخل والتمكين وإشارة صلاحية التغذية. قد تكون وظائف PCH مدمجة في المعالج أو SoC."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 5,
+          "name": "٥. افحص VCORE وVCCSA وVCCGT",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#cpu",
+          "text": "حدّد خطوط المعالج الموجودة فعلاً في التصميم وقِس مخارجها. لا تعتبر انخفاض مقاومة VCORE وحده قصراً أو غياب VCCGT دليلاً على تلف المعالج؛ قارن مع منصة مماثلة وتحقق من التمكين."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 6,
+          "name": "٦. تحقّق من تحرير PLT_RST#",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#reset",
+          "text": "قِس إشارة إعادة ضبط المنصة عند نقطة موثقة. إذا بقيت منخفضة في حالة التشغيل، راجع التغذيات وPower Good والساعة وReset السابقة. استخدم راسم إشارة لتأكيد التوقيت والنبضات."
+        },
+        {
+          "@type": "HowToStep",
+          "position": 7,
+          "name": "٧. فسّر النتائج وتحقق من BIOS عند الحاجة",
+          "url": "https://pcbrlab.com/diagnostics/fan-spins-no-display#decision",
+          "text": "سجّل أول شرط مفقود حسب تسلسل اللوحة، واستخدم جدول القرار لتحديد نقطة القياس التالية. إن استقرت التغذيات وتحرر Reset، افحص الذاكرة واتصال SPI وفق دليل BIOS قبل أي إعادة برمجة."
+        }
+      ]
+    }
+  ]
+}</script>
+</head>
+<body>
+<header><a class="logo" href="/">⚙️ PC Board Repair</a><nav><a href="/">الرئيسية</a><a href="/bios/">BIOS</a><a href="/diagnostics/">التشخيص</a><a href="/component-testing/">فحص القطع</a></nav></header>
+<main id="rail" class="wrap">
+<div class="crumb"><a href="/">الرئيسية</a> ← <a href="/diagnostics/">التشخيص</a> ← المروحة تعمل بلا صورة</div>
+<article>
+<div class="lead">
+<small class="tag">قياسات عملية · No Display / No POST</small>
+<h1>تشخيص عطل المروحة تعمل ولا توجد صورة (No Display) في اللابتوب والكمبيوتر</h1>
+<p>تدور المروحة وتضيء لمبة التشغيل، لكن الشاشة لا تعرض شعار الشركة أو إعدادات BIOS. دوران المروحة يثبت وصول تغذية أو أمر تشغيل إلى دائرتها فقط، لا أن المعالج نفّذ اختبار الإقلاع الذاتي POST. هذا الدليل يتتبع شروط الإقلاع من التغذية إلى إعادة الضبط بدلاً من تبديل القطع بالتخمين.</p>
+<small>فريق PCBRLab · <time datetime="2027-01-02">٢ كانون الثاني ٢٠٢٧</time></small>
+</div>
+<aside><strong>سلامة القياس:</strong> افصل الشاحن والبطارية الداخلية وكهرباء مزود المكتبي قبل فك القطع أو تركيب المجسات، وتحقق من زوال جهود الاستعداد. قِس المقاومة أو وضع الدايود فقط واللوحة بلا تغذية. للجهد المستمر ثبّت المجس الأسود على أرضي موثّق والأحمر على نقطة اختبار أو مكثف خرج معروف، بعيداً عن أرجل متجاورة. لا تفتح مزود الطاقة ولا تحقن جهداً ولا تجسر إشارات التمكين أو Reset. أبقِ تبريد المعالج مركباً طوال الاختبار.</aside>
+<p class="steps">انتقل إلى <a href="#symptoms">ميّز بين غياب الصورة وتوقف POST</a> · <a href="#standby">ثبّت حالة التغذية وتكوين الاختبار</a> · <a href="#ram">افحص جهود الذاكرة VDD وVTT</a> · <a href="#pch">افحص تغذية PCH أو المنصة المدمجة</a> · <a href="#cpu">افحص VCORE وVCCSA وVCCGT</a> · <a href="#reset">تحقّق من تحرير PLT_RST#</a> · <a href="#decision">فسّر النتائج وتحقق من BIOS عند الحاجة</a> · <a href="#boards">أمثلة BoardView</a></p>
+<section id="symptoms">
+<h2>١. ميّز بين غياب الصورة وتوقف POST</h2>
+<p>جرّب شاشة خارجية سليمة ولوحة مفاتيح USB سلكية، وراقب مؤشرات التشخيص. ظهور إعدادات BIOS يثبت وصول الجهاز إلى مرحلة عرض؛ استجابة Caps Lock قرينة لا إثبات قاطع. إذا غابت كل القرائن، انتقل إلى فحص التغذية.</p>
+<ul><li><strong>الصورة الخارجية تعمل:</strong> إذا ظهر شعار الإقلاع أو BIOS أو سطح المكتب، فابدأ بفحص الشاشة الداخلية، كابل eDP/LVDS، تغذية الشاشة وإشارات الإضاءة الخلفية وفق مخططها. إذا ظهرت صورة خافتة تحت ضوء خارجي على شاشة LCD مزودة بإضاءة خلفية، يزيد احتمال خلل الإضاءة. راجع <a href="/diagnostics/laptop-internal-display">دليل الشاشة الداخلية</a>.</li>
+<li><strong>اختبار Caps Lock:</strong> جرّب لوحة مفاتيح سليمة على منفذ USB مباشر بعد منح الجهاز وقت الإقلاع وتدريب الذاكرة حسب المصنع. تكرار تبدل المؤشر عند الضغط يرجح وجود تهيئة وظيفية؛ ثباته قد ينتج عن تأخر تهيئة USB، لا عن تلف المعالج بالضرورة. بعض اللوحات تتحكم بالمؤشر بصورة مستقلة.</li>
+<li><strong>لا صورة على أي شاشة:</strong> تحقّق من مصدر الإدخال والكابل ومنفذ الرسوميات النشط. في المكتبي مع بطاقة منفصلة استخدم مخارجها؛ مخارج اللوحة تحتاج معالجاً برسوميات مدمجة مدعومة. بعض اللابتوبات لا تعرض BIOS خارجياً. دوّن أكواد LED أو صفارات الجهاز وقارنها بدليل الموديل. غياب الصورة والاستجابة معاً يوجه إلى No POST، لكنه ليس حكماً نهائياً.</li></ul>
+<p>إذا ظهر BIOS وتعذر تحميل نظام التشغيل فهذا <em>No Boot</em> وليس No POST. للحالات المختلطة استخدم <a href="/diagnostics/no-display">مسار No Display التفاعلي</a>.</p>
+</section>
+<section id="standby">
+<h2>٢. ثبّت حالة التغذية وتكوين الاختبار</h2>
+<p>اختبر أقل تكوين مدعوم، ثم سجّل جهود الاستعداد وجهود التشغيل عند نقاط القياس الموثقة. في اللابتوب راجع الدخل و3.3V/5V؛ في المكتبي راجع 5VSB وPS_ON# وPWR_OK دون فتح مزود الطاقة.</p>
+<p>في اللابتوب الذي يستخدم محول 19V، إذا انطفأت لمبة الشاحن عند التوصيل فابدأ من <a href="/diagnostics/laptop-19v-short">تشخيص شورت 19V</a>. وإذا غابت تغذيات الاستعداد فراجع <a href="/diagnostics/laptop-3v-5v-always-on">فحص 3.3V و5V Always On وتسلسل الإقلاع</a>. بعض التصاميم لا تشغّل الخطين معاً في الاستعداد. في المكتبي راجع <a href="/diagnostics/atx-standby-ps-on-pwr-ok">تشخيص ATX</a> وتأكد من تثبيت موصل 24-pin وموصل تغذية المعالج EPS بعد فصل الكهرباء.</p>
+<p>افصل الملحقات غير الضرورية والتخزين عند تشخيص POST، وأبقِ المعالج وتبريده وذاكرة سليمة متوافقة ومخرج عرض مناسب. سجّل لكل خط الدخل والخرج والحالة قبل الضغط، أثناء المحاولة، وبعد الاستقرار. الخط الذي فقد التمكين بسبب شرط أسبق ليس بالضرورة منظمًا تالفًا.</p>
+<figure><div class="path" aria-label="مسار ترتيب الفحص"><span>الاستعداد</span><i aria-hidden="true">←</i><span>RAM وPCH</span><i aria-hidden="true">←</i><span>CPU VRM</span><i aria-hidden="true">←</i><span>Reset / SPI</span></div><figcaption>ترتيب مراجعة عملي بعد توفر الاستعداد، وليس تسلسلاً زمنياً موحداً؛ قد يسبق PCH الذاكرة أو يتزامن معها، وقد تحدث قراءة SPI قبل اكتمال بعض الجهود. المخطط ومواصفات المنصة يحددان الترتيب الحقيقي.</figcaption></figure>
+</section>
+<section id="ram">
+<h2>٣. افحص جهود الذاكرة VDD وVTT</h2>
+<p>حدّد نوع الذاكرة والجهد الاسمي من بيانات اللوحة، ثم قِس VDD/VDDQ وVTT إن كانت الدائرة تستخدمه. تحقّق من دخل المنظم وإشارة التمكين وPGOOD، وجرّب وحدة ذاكرة سليمة متوافقة.</p>
+<p>أمثلة لجهد DRAM الاسمي: DDR3 نحو 1.5V، DDR3L نحو 1.35V، DDR4 نحو 1.2V، وDDR5 غالباً 1.1V لخطّي VDD/VDDQ عند الذاكرة بالإعداد القياسي. تتغير القيم حسب الموديل والإعداد، وذاكرة LPDDR أو DDR5 ذات PMIC قد تختلف في نقاط القياس وتوزيع التغذية. لا تُعمّم قيمة واحدة على كل الشبكات.</p>
+<p>في دوائر DDR التي تستعمل منظم إنهاء يتتبع VDDQ، يكون VTT عادة قريباً من نصف VDDQ (مثلاً 0.6V مع 1.2V)، وليس كل تصميم يملك هذا الخط مستقلاً. قِس بمقياس DC عند مكثف الخرج المعروف؛ إن غاب VTT مع وجود دخل وتمكين صحيحين، افحص المقاومة إلى الأرض بعد فصل الطاقة ثم مرجع المنظم وخرج PGOOD. راجع <a href="/diagnostics/ram-vdimm-spd-diagnosis">فحص VDIMM وSPD</a>. وجود الجهد لا يثبت نجاح تدريب الذاكرة؛ جرّب شقاً آخر مدعوماً ووحدة متوافقة قبل اتهام اللوحة.</p>
+</section>
+<section id="pch">
+<h2>٤. افحص تغذية PCH أو المنصة المدمجة</h2>
+<p>حدّد خطوط تغذية الشيبست وفق المخطط؛ قِس الخرج والدخل والتمكين وإشارة صلاحية التغذية. قد تكون وظائف PCH مدمجة في المعالج أو SoC.</p>
+<p>في لوحات Intel ذات PCH منفصل قد تظهر أسماء مثل PCH_CORE أو VCCPCH أو خطوط 1.05V و1.8V حسب الجيل. لا تفترض أن هذين الرقمين موجودان في كل لوحة. في المنصات الحديثة قد تندمج وظائف الشيبست في SoC أو تتوزع التغذيات داخل حزمة المعالج. افتح المخطط وحدد حمل المنظم ومكثف خرجه، ثم قارن الجهد في الحالة المطلوبة. عند غياب الخرج قِس دخل المنظم وإشارة EN وفق ورقة بياناته، وافحص وجود قصر أو تحميل زائد بتغذية مفصولة. لا تستنتج تلف PCH لمجرد غياب أحد الخطوط.</p>
+</section>
+<section id="cpu">
+<h2>٥. افحص VCORE وVCCSA وVCCGT</h2>
+<p>حدّد خطوط المعالج الموجودة فعلاً في التصميم وقِس مخارجها. لا تعتبر انخفاض مقاومة VCORE وحده قصراً أو غياب VCCGT دليلاً على تلف المعالج؛ قارن مع منصة مماثلة وتحقق من التمكين.</p>
+<p>VCORE يغذي أنوية المعالج؛ VCCSA يرتبط بمنظومة System Agent في أجيال Intel التي توفره، وVCCGT يرتبط عادة بالرسوميات المدمجة. قد تكون بعض الخطوط داخل المعالج أو غائبة أو موقوفة ديناميكياً. VCORE متغير بحسب حالة الطاقة والطلب ولا يوجد رقم ثابت عام. حدّد ملف الخرج الصحيح من BoardView؛ راقب جهد DC وEN وVR_PGOOD إن توفر، ولا تقِس عقدة switching كأنها خرج DC. إذا ظهر الجهد لوهلة واختفى، قد تكون حماية أو توقف تسلسل؛ استخدم راسم إشارة لتحديد أي إشارة تغيرت أولاً.</p>
+<p>المقاومة المنخفضة جداً على VCORE قد تكون طبيعية. لا تعتمد صفارة الاستمرارية وحدها، بل قارن قياسات موثقة لنفس اللوحة والتهيئة والقطبية. راجع <a href="/diagnostics/vrm-cpu-ram">تشخيص VRM المعالج والرام</a> و<a href="/component-testing/">قسم فحص القطع الإلكترونية</a> لفحص MOSFET والمكثفات والمنظمات بعد فصل التغذية.</p>
+</section>
+<section id="reset">
+<h2>٦. تحقّق من تحرير PLT_RST#</h2>
+<p>قِس إشارة إعادة ضبط المنصة عند نقطة موثقة. إذا بقيت منخفضة في حالة التشغيل، راجع التغذيات وPower Good والساعة وReset السابقة. استخدم راسم إشارة لتأكيد التوقيت والنبضات.</p>
+<p>تسمى الإشارة أيضاً PLTRST# في بعض الوثائق. الرمز # يعني فعالة بالمستوى المنخفض: انخفاضها أثناء إعادة الضبط متوقع، وعند تحريرها ترتفع إلى مستوى المنطق المحدد للدائرة، وليس بالضرورة 3.3V (قد تجد نسخة بمستوى مختلف). قِس عند مقاومة أو نقطة اختبار مرتبطة بالشبكة، لا على أرجل الشيبست الدقيقة. بقاؤها منخفضة عند توقع تحريرها يستدعي مراجعة PWROK وSYS_PWROK وRSMRST# والساعة بحسب تصميم اللوحة؛ لا تجبرها على الارتفاع.</p>
+<p>قد يعطي الأفوميتر متوسطاً مضللاً لإشارة تتذبذب أو نبضة قصيرة. القراءة المرتفعة لا تثبت أن Reset تحررت بالتوقيت الصحيح، كما أن انخفاضها لا يكفي لاتهام PCH. راجع <a href="/diagnostics/clock-reset-diagnosis">دليل Clock وReset</a> واستعمل أداة متوافقة مع مستوى الإشارة لتأكيد التوقيت.</p>
+</section>
+<section id="decision">
+<h2>٧. فسّر النتائج وتحقق من BIOS عند الحاجة</h2>
+<p>سجّل أول شرط مفقود حسب تسلسل اللوحة، واستخدم جدول القرار لتحديد نقطة القياس التالية. إن استقرت التغذيات وتحرر Reset، افحص الذاكرة واتصال SPI وفق دليل BIOS قبل أي إعادة برمجة.</p>
+<div class="table-scroll" role="region" aria-label="جدول تشخيص الجهود المفقودة" tabindex="0"><table><thead><tr><th scope="col">الجهد أو الشرط المفقود</th><th scope="col">السبب المحتمل</th><th scope="col">الفحص التالي بالأفوميتر</th></tr></thead><tbody>
+<tr><td>3.3V / 5V المطلوبة</td><td>دخل مفقود، EN غير فعال، حماية أو حمل زائد</td><td>DC عند الدخل والخرج وEN؛ بعد العزل مقاومة الخرج إلى GND.</td></tr>
+<tr><td>RAM VDD / VDDQ</td><td>تغذية دخل أو تمكين ناقص، منظم أو حمل زائد</td><td>DC على مكثف الخرج والدخل وEN؛ قارن الجهد الاسمي لنوع الذاكرة.</td></tr>
+<tr><td>VTT (إذا كان مطلوباً)</td><td>VDDQ ناقص، مرجع أو منظم إنهاء أو حمل</td><td>قِس VDDQ وVTT ومرجع المنظم؛ قارن بنسبة التتبع الموثقة.</td></tr>
+<tr><td>PCH / SoC rail</td><td>شرط تشغيل أسبق، خلل منظم أو حمل</td><td>DC على الخرج والدخل وEN؛ افحص المقاومة إلى GND بعد العزل.</td></tr>
+<tr><td>VCORE</td><td>تمكين VRM غائب، دخل ناقص، حماية أو أمر تحكم مفقود</td><td>قِس دخل VRM ومكثفات الخرج وEN وPGOOD؛ لا تحكم من المقاومة المنخفضة وحدها.</td></tr>
+<tr><td>VCCSA / VCCGT</td><td>الخط غير مستخدم أو مغلق عمداً، خلل تغذية أو تسلسل</td><td>تأكد من وجود الخط وحالته المطلوبة، ثم قِس الدخل والخرج والتمكين.</td></tr>
+<tr><td>PLT_RST# منخفضة بعد الإقلاع المتوقع</td><td>شرط Power Good أو Reset أو ساعة غير متحقق، أو حمل على الشبكة</td><td>قِس المستوى عند نقطة موثقة والإشارات السابقة؛ أكد التوقيت براسم إشارة.</td></tr>
+</tbody></table></div>
+<p><strong>مثال قرار:</strong> إذا كانت 3.3V/5V سليمة لكن VDD للرام غائب وEN غير فعال، اتبع مصدر EN وشروطه قبل استبدال المنظم. وإذا استقرت الجهود المطلوبة وتحررت Reset وبقيت اللوحة بلا POST، قارن أكواد التشخيص وجرّب الذاكرة ثم افحص التغذية ونشاط SPI. لا يمكن للأفوميتر فك بيانات SPI. انتقل إلى مقال <a href="/diagnostics/bios-spi-reflash">متى تحتاج إلى شحن BIOS؟ فحص اتصال SPI قبل إعادة البرمجة</a>. لا تمسح الشريحة لمجرد دوران المروحة.</p>
+<p>إن ظهرت الصورة بعد التدخل، اختبر عدة إقلاعات باردة مع التبريد السليم، وتعرّف النظام إلى كامل الذاكرة واستقرار العرض. دوّن القياسات قبل الإصلاح وبعده؛ نجاح محاولة واحدة لا يكفي لإغلاق العطل المتقطع.</p>
+</section>
+<section id="boards"><h2>ثلاثة أمثلة تطبيقية من مكتبة BoardView</h2>
+<p>تطابق أولاً رقم اللوحة ومراجعتها مع الطباعة الفعلية. المهام التالية تدريب على تحديد نقاط القياس ولا تدّعي وجود كل اسم شبكة في كل ملف؛ استخدم المخطط وورقة بيانات القطعة لتأكيد الجهد.</p>
+<ul>
+<li><a href="/boardview/item/1uqalwl/acer-acer-5750-5755-la-6901p-boardview">Acer 5750 / 5755 — LA-6901P</a>: ابحث عن مكثفات تغذية الذاكرة وتتبّعها إلى منظمها؛ حدّد نقطة VDD ومنظم إنهاء إن توفر.</li>
+<li><a href="/boardview/item/t0a54a/acer-acer-aspire-a715-71-c5mmh-la-e911p-brd">Acer Aspire A715-71 — LA-E911P</a>: حدد ملفات تغذية المعالج ومكثفات الخرج؛ طابق مرجع المنظم وأطراف التمكين قبل القياس.</li>
+<li><a href="/boardview/item/al9ep6/asus-asus-b85m-e-rev-1-02a-fz">ASUS B85M-E Rev 1.02A</a>: تمرّن على تتبّع تغذية الشيبست وإشارة إعادة ضبط المنصة إذا كانت مسماة في الملف، واختر نقطة قياس آمنة بعيدة عن أرجل BGA.</li>
+</ul></section>
+<section id="sources"><h2>مراجع فنية للتحقق</h2><ul>
+<li><a href="https://www.dell.com/support/kbdoc/en-us/000125609/resolve-no-power-no-post-no-boot-or-no-video-issues-with-your-dell-computer">Dell — التمييز بين No POST وNo Boot وNo Video</a>.</li>
+<li><a href="https://www.ti.com/lit/ds/symlink/tps51200.pdf">Texas Instruments TPS51200 — منظم إنهاء DDR ومداخل التتبع وPGOOD</a>.</li>
+<li><a href="https://www.intel.com/content/dam/www/public/us/en/documents/datasheets/9-series-chipset-pch-datasheet.pdf">Intel 9 Series PCH Datasheet — Platform Reset وPower Good</a> (مثال لجيل محدد، لا قاعدة لكل المنصات).</li>
+</ul></section>
+</article>
+</main>
+<footer><a href="/diagnostics/">كل أدلة التشخيص</a> · <a href="/about">من نحن</a> · <a href="/contact">اتصل بنا</a></footer>
+</body>
+</html>
