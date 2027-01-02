@@ -78,6 +78,7 @@
     "public/diagnostics/atx-standby-ps-on-pwr-ok.html": "2026-11-13",
     "public/diagnostics/bios-chip-diagnosis.html": "2026-11-13",
     "public/diagnostics/calculators.html": "2026-12-31",
+    "public/diagnostics/charging-ic-diagnosis.html": "2027-01-02",
     "public/diagnostics/clock-reset-diagnosis.html": "2026-11-13",
     "public/diagnostics/drive-not-detected.html": "2026-11-11",
     "public/diagnostics/bios-spi-reflash.html": "2027-01-01",
